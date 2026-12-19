@@ -1,0 +1,5 @@
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; scale: 0.96; } }
+@keyframes slide-left { from { transform: translateX(-100%); } }
+@keyframes slide-right { from { transform: translateX(100%); } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
