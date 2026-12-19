@@ -7,6 +7,6 @@ export function findAccount(users: User[], email: string) {
 }
 
 /** Registration always yields a customer; no role is accepted from the form. */
-export function newCustomer(input: { name: string; email: string; phone: string; avatar: string }): User {
+export function newCustomer(input: { name: string; email: string; role?: string; avatar?: string }): User {
   return { ...input, id: uid("u"), role: "customer", active: true, joined: new Date().toISOString().slice(0, 10) };
 }

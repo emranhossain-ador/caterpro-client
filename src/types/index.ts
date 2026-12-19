@@ -7,11 +7,11 @@ export type TransactionStatus = "successful" | "pending" | "failed" | "refunded"
 export type PaymentMethod = "SSLCommerz" | "Stripe";
 
 export interface User {
-  id: string; name: string; email: string; phone: string; role: Role;
-  active: boolean; avatar: string; joined: string; address?: string;
+  id: string; name: string; email: string; phone?: string; role: Role;
+  active: boolean; avatar?: string; joined: string; address?: string;
 }
 export interface Business {
-  managerId: string; name: string; description: string; phone: string; address: string; image: string;
+  managerId: string; name: string; description: string; phone?: string; address: string; image: string;
 }
 export interface Category { id: string; name: string; description: string; image: string }
 export interface MenuItem {

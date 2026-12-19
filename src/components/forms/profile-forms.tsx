@@ -28,7 +28,7 @@ export function ProfileForm({ user, title = "Personal information" }: { user: Us
       <CardTitle>{title}</CardTitle>
       <p className="mb-4 text-sm text-muted-foreground">{user.email} · {titleCase(user.role)} · joined {day(user.joined)}</p>
       <form noValidate className="space-y-4" onSubmit={handleSubmit((v) => { saveUser({ ...user, ...v, avatar }); toast.success("Profile saved"); })}>
-        <ImageUpload label="Profile image" value={avatar} onChange={setAvatar} />
+        <ImageUpload label="Profile image" value={avatar as string} onChange={setAvatar} />
         <Field label="Name" htmlFor="name" error={errors.name?.message}><Input id="name" aria-invalid={!!errors.name} {...register("name")} /></Field>
         <Field label="Contact number" htmlFor="phone" error={errors.phone?.message}><Input id="phone" type="tel" aria-invalid={!!errors.phone} {...register("phone")} /></Field>
         <Field label="Address" htmlFor="address" error={errors.address?.message}><Input id="address" {...register("address")} /></Field>

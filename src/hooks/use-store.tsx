@@ -11,6 +11,7 @@ import { NOTIFICATIONS } from "@/data/mock-content";
 import { PACKAGES } from "@/data/mock-packages";
 import { TRANSACTIONS } from "@/data/mock-transactions";
 import { BUSINESSES, USERS } from "@/data/mock-users";
+import { signOut as authSignOut, useSession } from "@/lib/auth-client";
 import { canCancel, canRespond, nextStatus } from "@/services/booking.service";
 import type { Booking, Business, CateringPackage, Category, Role, Transaction, User } from "@/types";
 
@@ -25,20 +26,21 @@ const KEY = "caterpro-demo-v1";
 
 function useStoreValue() {
   const [state, setState] = useState<State>(SEED);
-  const [ready, setReady] = useState(false);
+  const [storageReady, setStorageReady] = useState(false);
+  const { data: session, isPending: sessionPending } = useSession();
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem(KEY);
       if (saved) setState({ ...SEED, ...JSON.parse(saved) });
     } catch { /* storage unavailable or corrupt: keep seed data */ }
-    setReady(true);
+    setStorageReady(true);
   }, []);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!storageReady) return;
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* quota: demo keeps working in memory */ }
-  }, [state, ready]);
+  }, [state, storageReady]);
 
   const actions = useMemo(() => {
     const patch = (fn: (s: State) => Partial<State>) => setState((s) => ({ ...s, ...fn(s) }));
@@ -49,7 +51,10 @@ function useStoreValue() {
 
     return {
       signIn: (id: string) => patch(() => ({ sessionId: id })),
-      signOut: () => patch(() => ({ sessionId: null })),
+      signOut: () => {
+        patch(() => ({ sessionId: null }));
+        void authSignOut().catch(() => { /* ignore if no active Better Auth session */ });
+      },
       register: (user: User) => patch((s) => ({ users: [...s.users, user], sessionId: user.id })),
       saveUser: (user: User) => patch((s) => ({ users: upsert(s.users, user, (u) => u.id) })),
       saveBusiness: (b: Business) => patch((s) => ({ businesses: upsert(s.businesses, b, (x) => x.managerId) })),
@@ -81,7 +86,35 @@ function useStoreValue() {
     };
   }, []);
 
-  const user = state.users.find((u) => u.id === state.sessionId && u.active) ?? null;
+  const authUser = useMemo<User | null>(() => {
+    const u = session?.user;
+    if (!u) return null;
+    const rawRole = (u as { role?: string }).role;
+    const role: Role =
+      rawRole === "admin" || rawRole === "manager" || rawRole === "customer"
+        ? rawRole
+        : "customer";
+    const phoneNumber = (u as { phoneNumber?: string | null }).phoneNumber ?? undefined;
+    const address = (u as { address?: string | null }).address ?? undefined;
+    const joined = u.createdAt
+      ? new Date(u.createdAt).toISOString().slice(0, 10)
+      : new Date().toISOString().slice(0, 10);
+    return {
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      role,
+      active: true,
+      avatar: u.image ?? undefined,
+      phone: phoneNumber,
+      address,
+      joined,
+    };
+  }, [session]);
+
+  const demoUser = state.users.find((u) => u.id === state.sessionId && u.active) ?? null;
+  const user = authUser ?? demoUser;
+  const ready = storageReady && !sessionPending;
   return { ...state, ...actions, user, ready };
 }
 

@@ -6,7 +6,15 @@ import { StoreProvider } from "@/hooks/use-store";
 
 function ThemedToaster() {
   const { resolvedTheme } = useTheme();
-  return <Toaster position="top-center" richColors theme={resolvedTheme === "dark" ? "dark" : "light"} />;
+  return (
+    <Toaster
+      position="top-center"
+      richColors
+      closeButton
+      duration={4500}
+      theme={resolvedTheme === "dark" ? "dark" : "light"}
+    />
+  );
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {

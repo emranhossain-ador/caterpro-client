@@ -24,10 +24,12 @@ export const auth = betterAuth({
             address: {
                 type: "string",
                 input: true,
+                required: false,
             },
             phoneNumber: {
                 type: "string",
                 input: true,
+                required: false,
             },
         }
     }
