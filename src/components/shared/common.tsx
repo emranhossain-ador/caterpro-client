@@ -100,7 +100,9 @@ export function ConfirmDialog({ trigger, title, description, confirmLabel = "Con
       <DialogContent title={title} description={description} className="max-w-md">
         <div className="flex flex-wrap justify-end gap-2">
           <DialogClose asChild><Button variant="outline">Go back</Button></DialogClose>
-          <DialogClose asChild><Button variant={destructive ? "destructive" : "default"} onClick={onConfirm}>{confirmLabel}</Button></DialogClose>
+          <DialogClose asChild>
+            <Button variant={destructive ? "destructive" : "default"} onClick={onConfirm}>{confirmLabel}</Button>
+          </DialogClose>
         </div>
       </DialogContent>
     </Dialog>
