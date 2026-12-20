@@ -1,7 +1,11 @@
-"use client";
+import type { Metadata } from "next";
+import { CustomersView } from "@/components/dashboard/customers";
 
-import { AdminPeople } from "@/components/dashboard/admin";
+export const metadata: Metadata = {
+  title: "Customers",
+  description: "View customers and manage their roles and account status in CaterPro.",
+};
 
 export default function Page() {
-  return <AdminPeople role="customer" />;
+  return <CustomersView />;
 }
