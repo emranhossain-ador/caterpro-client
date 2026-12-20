@@ -1,7 +1,11 @@
-"use client";
+import type { Metadata } from "next";
+import { CategoriesView } from "@/components/dashboard/admin/categories";
 
-import { AdminCategories } from "@/components/dashboard/admin";
+export const metadata: Metadata = {
+  title: "Categories",
+  description: "Create and view catering categories in CaterPro.",
+};
 
 export default function Page() {
-  return <AdminCategories />;
+  return <CategoriesView />;
 }

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { UtensilsCrossed } from "lucide-react";
+import { canOptimizeImage } from "@/lib/remote-images";
 import { cn } from "@/lib/utils";
 
 /** Fills its parent. Parent sets the size and aspect ratio. */
@@ -15,11 +16,20 @@ export function SafeImage({ src, alt, className, sizes = "(max-width: 768px) 100
         <UtensilsCrossed className="size-1/4 max-h-10 max-w-10" />
       </span>
     );
+
+  const onError = () => setFailed(src);
+
+  // Unconfigured hosts (Pinterest, other Unsplash domains, …) are skipped by the optimizer.
+  if (!canOptimizeImage(src))
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={src} alt={alt} loading="lazy" onError={onError} className={cn("absolute inset-0 object-cover", className)} />
+    );
+
   return (
     <Image
       src={src} alt={alt} fill sizes={sizes} priority={priority}
-      unoptimized={!src.startsWith("https://")}
-      onError={() => setFailed(src)}
+      onError={onError}
       className={cn("object-cover", className)}
     />
   );

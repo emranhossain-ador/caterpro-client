@@ -1,14 +1,9 @@
 import type { NextConfig } from "next";
+import { REMOTE_IMAGE_PATTERNS } from "./src/lib/remote-images";
 
 const nextConfig: NextConfig = {
   images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "images.unsplash.com" },
-      { protocol: "https", hostname: "i.ibb.co" },
-      { protocol: "https", hostname: "i.ibb.co.com" },
-      { protocol: "https", hostname: "lh3.googleusercontent.com/a" },
-      { protocol: "https", hostname: "lh3.googleusercontent.com" },
-    ],
+    remotePatterns: [...REMOTE_IMAGE_PATTERNS],
   },
 };
 

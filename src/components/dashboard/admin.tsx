@@ -4,24 +4,22 @@ import Link from "next/link";
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Banknote, CalendarCheck, CircleCheckBig, Eye, Package, Pencil, Plus, Trash2, UserCog, Users } from "lucide-react";
+import { Banknote, CalendarCheck, CircleCheckBig, Eye, Package, Plus, Trash2, UserCog, Users } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { StatusChart, TrendChart } from "@/components/charts/charts";
-import { ImageUpload } from "@/components/forms/image-upload";
 import { Avatar, ConfirmDialog, EmptyState, Field, PageHeader, Pagination, SearchInput, StatCard, StatusBadge } from "@/components/shared/common";
-import { SafeImage } from "@/components/shared/safe-image";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle, Table } from "@/components/ui/card";
 import { Switch, Tabs } from "@/components/ui/controls";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { Input, NativeSelect } from "@/components/ui/input";
 import { useStore } from "@/hooks/use-store";
 import { monthlyBookings, monthlyRevenue, revenue, statusCounts, userGrowth } from "@/lib/analytics";
 import { day, taka, titleCase } from "@/lib/formatters";
 import { uid } from "@/lib/utils";
 import { findAccount } from "@/services/user.service";
-import type { Category, Role, User } from "@/types";
+import type { Role, User } from "@/types";
 import { BookingManager, paginate, TransactionTable } from "./tables";
 
 export function AdminOverview() {
@@ -185,62 +183,6 @@ function RoleSelect({ user, onChange }: { user: User; onChange: (u: User, r: Rol
             </div>
           </DialogContent>
         )}
-      </Dialog>
-    </>
-  );
-}
-
-function CategoryForm({ category, done }: { category?: Category; done: () => void }) {
-  const { saveCategory, categories } = useStore();
-  const [f, setF] = useState(category ?? { id: "", name: "", description: "", image: "" });
-  const [error, setError] = useState("");
-  return (
-    <form noValidate className="space-y-4" onSubmit={(e) => {
-      e.preventDefault();
-      const name = f.name.trim();
-      if (name.length < 3) return setError("Enter a category name");
-      if (categories.some((c) => c.id !== f.id && c.name.toLowerCase() === name.toLowerCase())) return setError("That name already exists");
-      saveCategory({ ...f, name, id: f.id || uid("cat") });
-      toast.success("Category saved");
-      done();
-    }}>
-      <Field label="Category name" htmlFor="c-name" error={error}><Input id="c-name" value={f.name} aria-invalid={!!error} onChange={(e) => { setF({ ...f, name: e.target.value }); setError(""); }} /></Field>
-      <Field label="Description" htmlFor="c-desc"><Textarea id="c-desc" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
-      <ImageUpload label="Image" value={f.image} onChange={(image) => setF((p) => ({ ...p, image }))} />
-      <Button type="submit" className="w-full">Save category</Button>
-    </form>
-  );
-}
-
-export function AdminCategories() {
-  const { categories, packages, deleteCategory } = useStore();
-  const [editing, setEditing] = useState<Category | "new" | null>(null);
-  return (
-    <>
-      <PageHeader title="Categories" description="Used to organise packages." action={<Button onClick={() => setEditing("new")}><Plus /> Create category</Button>} />
-      {!categories.length && <EmptyState title="No categories" text="Create the first category." />}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {categories.map((c) => {
-          const used = packages.filter((p) => p.categoryId === c.id).length;
-          const del = <Button variant="ghost" size="sm" onClick={used ? () => toast.error(`${used} packages use this category. Move them first.`) : undefined}><Trash2 /> Delete</Button>;
-          return (
-            <Card key={c.id} className="overflow-hidden p-0">
-              <div className="relative h-36"><SafeImage src={c.image} alt={c.name} /></div>
-              <div className="p-4">
-                <h2 className="font-semibold">{c.name}</h2>
-                <p className="text-sm text-muted-foreground">{c.description}</p>
-                <p className="mt-2 text-xs text-gold-ink">{used} packages</p>
-                <div className="mt-2 flex gap-1">
-                  <Button variant="outline" size="sm" onClick={() => setEditing(c)}><Pencil /> Edit</Button>
-                  {used ? del : <ConfirmDialog destructive title={`Delete ${c.name}?`} description="This cannot be undone." confirmLabel="Delete" trigger={del} onConfirm={() => { deleteCategory(c.id); toast.success("Category deleted"); }} />}
-                </div>
-              </div>
-            </Card>
-          );
-        })}
-      </div>
-      <Dialog open={!!editing} onOpenChange={(o: boolean) => { if (!o) setEditing(null); }}>
-        {editing && <DialogContent title={editing === "new" ? "Create category" : "Edit category"}><CategoryForm category={editing === "new" ? undefined : editing} done={() => setEditing(null)} /></DialogContent>}
       </Dialog>
     </>
   );
