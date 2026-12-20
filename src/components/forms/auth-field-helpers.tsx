@@ -5,6 +5,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { signIn } from "@/lib/auth-client";
 
 export function PasswordInput({ className, ...props }: React.ComponentProps<"input">) {
   const [show, setShow] = useState(false);
@@ -36,17 +37,20 @@ export function fieldInvalid(id: string, error?: { message?: string }) {
   };
 }
 
+const handleGoogleSignin = async () => {
+  await signIn.social({
+    provider: "google",
+    callbackURL: "/",
+  });
+};
+
 export function GoogleButton({ label }: { label: string }) {
   return (
     <Button
       type="button"
       variant="outline"
       className="h-11 w-full bg-background/60 font-medium"
-      onClick={() =>
-        toast.info("Google sign-in is not configured yet.", {
-          description: "Please continue with your email and password.",
-        })
-      }
+      onClick={handleGoogleSignin}
     >
       <svg aria-hidden viewBox="0 0 24 24" className="size-4">
         <path
