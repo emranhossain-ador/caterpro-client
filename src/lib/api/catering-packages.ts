@@ -6,6 +6,25 @@ export type AvailabilityStatus = "AVAILABLE" | "UNAVAILABLE";
 /** A package as stored by the Express API (api/src/modules/cateringPackage). */
 export type PopulatedMenuItemReference = {
   _id: string;
+  name?: string;
+  description?: string;
+  image?: string;
+  category?: string;
+};
+
+export type PopulatedPackageCategory = {
+  _id: string;
+  name: string;
+  slug: string;
+};
+
+export type PopulatedPackageManager = {
+  _id: string;
+  businessName: string;
+  businessDescription?: string;
+  businessPhone?: string;
+  businessAddress?: string;
+  businessLogo?: string;
 };
 
 export type CateringPackage = {
@@ -27,6 +46,12 @@ export type CateringPackage = {
   status?: PackageStatus;
   createdAt?: string;
   updatedAt?: string;
+};
+
+export type CateringPackageDetails = Omit<CateringPackage, "categoryId" | "managerId" | "menuItems"> & {
+  categoryId: string | PopulatedPackageCategory;
+  managerId: string | PopulatedPackageManager;
+  menuItems?: PopulatedMenuItemReference[];
 };
 
 export type CreateCateringPackageInput = {
@@ -56,6 +81,12 @@ export function getCateringPackages() {
 
 export function getCateringPackageById(id: string) {
   return apiRequest<CateringPackage>(`/catering-packages/${encodeURIComponent(id)}`);
+}
+
+export function getCateringPackageBySlug(slug: string) {
+  return apiRequest<CateringPackageDetails>(
+    `/catering-packages/slug/${encodeURIComponent(slug)}`,
+  );
 }
 
 export function createCateringPackage(input: CreateCateringPackageInput) {

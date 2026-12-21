@@ -166,7 +166,7 @@ export function FeaturedPackages() {
                   </p>
                   <Button asChild size="sm">
                     <Link
-                      href={`/packages/${pkg._id}`}
+                      href={`/packages/${pkg.slug}`}
                       aria-label={`View details of ${pkg.name}`}
                     >
                       View Details
