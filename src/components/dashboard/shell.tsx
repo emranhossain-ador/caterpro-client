@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { Bell, CalendarDays, CalendarCheck, CreditCard, Heart, LayoutDashboard, Menu, Package, PanelsTopLeft, ReceiptText, Store, Tags, UserRound, Users, UserCog } from "lucide-react";
+import { Bell, CalendarDays, CalendarCheck, CreditCard, Heart, LayoutDashboard, Menu, Package, PanelsTopLeft, ReceiptText, Store, Tags, UserRound, Users, UserCog, UtensilsCrossed } from "lucide-react";
 import { ProfileMenu } from "@/components/navbar/navbar";
 import { Logo, ThemeToggle } from "@/components/shared/common";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,7 @@ import type { Role } from "@/types";
 type Item = [string, string, React.ElementType];
 const NAV: Record<Role, Item[]> = {
   customer: [["", "Overview", LayoutDashboard], ["/packages", "Explore Packages", Package], ["/bookings", "My Bookings", CalendarCheck], ["/payments", "Payment History", CreditCard], ["/wishlist", "Saved Packages", Heart], ["/profile", "Profile", UserRound]],
-  manager: [["", "Overview", LayoutDashboard], ["/packages", "Packages", Package], ["/bookings", "Booking Requests", CalendarCheck], ["/events", "Events", PanelsTopLeft], ["/calendar", "Calendar", CalendarDays], ["/payments", "Payments & Revenue", CreditCard], ["/profile", "Business Profile", Store]],
+  manager: [["", "Overview", LayoutDashboard], ["/packages", "Packages", Package], ["/menu-items", "Menu Items", UtensilsCrossed], ["/bookings", "Booking Requests", CalendarCheck], ["/events", "Events", PanelsTopLeft], ["/calendar", "Calendar", CalendarDays], ["/payments", "Payments & Revenue", CreditCard], ["/profile", "Business Profile", Store]],
   admin: [["", "Overview", LayoutDashboard], ["/managers", "Managers", UserCog], ["/customers", "Customers", Users], ["/packages", "Packages", Package], ["/categories", "Categories", Tags], ["/bookings", "Bookings", CalendarCheck], ["/transactions", "Transactions", ReceiptText]],
 };
 

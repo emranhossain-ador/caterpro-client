@@ -18,7 +18,9 @@ import {
   updateCateringPackage,
   type CateringPackage,
   type Category,
+  type MenuItemRecord,
 } from "@/lib/api";
+import { MenuItemsMultiSelect } from "./menu-items-multi-select";
 
 /** Whole number (as text — the input stays a string until submit). */
 const wholeNumber = (label: string, min: number) =>
@@ -52,7 +54,7 @@ const packageSchema = z
     minimumGuests: wholeNumber("Minimum guests", 1),
     maximumGuests: wholeNumber("Maximum guests", 1),
     estimatedPreparationTime: wholeNumber("Preparation time", 0),
-    features: z.string().trim().max(400, "Keep the features under 400 characters"),
+    menuItems: z.array(z.string()),
     isFeatured: z.boolean(),
     status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]),
     availabilityStatus: z.enum(["AVAILABLE", "UNAVAILABLE"]),
@@ -71,6 +73,7 @@ type PackageValues = z.infer<typeof packageSchema>;
 
 interface PackageFormProps {
   categories: Category[];
+  menuItems: MenuItemRecord[];
   /** ManagerProfile _id — the `managerId` the API requires. */
   managerId: string;
   /** Present when editing an existing package. */
@@ -79,7 +82,7 @@ interface PackageFormProps {
   onCancel?: () => void;
 }
 
-export function PackageForm({ categories, managerId, initial, onSuccess, onCancel }: PackageFormProps) {
+export function PackageForm({ categories, menuItems, managerId, initial, onSuccess, onCancel }: PackageFormProps) {
   const [formError, setFormError] = useState("");
   const isEdit = !!initial;
 
@@ -101,7 +104,7 @@ export function PackageForm({ categories, managerId, initial, onSuccess, onCance
       minimumGuests: initial ? String(initial.minimumGuests) : "",
       maximumGuests: initial ? String(initial.maximumGuests) : "",
       estimatedPreparationTime: initial ? String(initial.estimatedPreparationTime) : "",
-      features: initial?.features?.join(", ") ?? "",
+      menuItems: initial?.menuItems ?? [],
       isFeatured: initial?.isFeatured ?? false,
       status: initial?.status ?? "DRAFT",
       availabilityStatus: initial?.availabilityStatus ?? "AVAILABLE",
@@ -109,6 +112,7 @@ export function PackageForm({ categories, managerId, initial, onSuccess, onCance
   });
 
   const images = useWatch({ control, name: "images" }) ?? [""];
+  const selectedMenuItems = useWatch({ control, name: "menuItems" }) ?? [];
   const isFeatured = useWatch({ control, name: "isFeatured" }) ?? false;
   const availabilityStatus = useWatch({ control, name: "availabilityStatus" }) ?? "AVAILABLE";
 
@@ -129,10 +133,7 @@ export function PackageForm({ categories, managerId, initial, onSuccess, onCance
       minimumGuests: Number(values.minimumGuests),
       maximumGuests: Number(values.maximumGuests),
       estimatedPreparationTime: Number(values.estimatedPreparationTime),
-      features: values.features
-        .split(",")
-        .map((feature) => feature.trim())
-        .filter(Boolean),
+      menuItems: values.menuItems,
       isFeatured: values.isFeatured,
       status: values.status,
       availabilityStatus: values.availabilityStatus,
@@ -278,17 +279,14 @@ export function PackageForm({ categories, managerId, initial, onSuccess, onCance
         </Field>
       </div>
 
-      <Field label="Features" htmlFor="p-features" error={errors.features?.message}>
-        <Input
-          id="p-features"
-          placeholder="Free delivery, Live cooking counter, Custom menu"
-          aria-invalid={!!errors.features}
-          {...register("features")}
-        />
-        {!errors.features && (
-          <p className="text-xs text-muted-foreground">Separate each feature with a comma.</p>
-        )}
-      </Field>
+      <MenuItemsMultiSelect
+        items={menuItems}
+        selectedIds={selectedMenuItems}
+        error={errors.menuItems?.message ?? errors.menuItems?.root?.message}
+        onChange={(ids) =>
+          setValue("menuItems", ids, { shouldDirty: true, shouldValidate: true })
+        }
+      />
 
       <div className="flex flex-wrap items-center gap-6 rounded-xl border bg-cream/60 px-4 py-3 dark:bg-muted/40">
         <label className="flex cursor-pointer items-center gap-2 text-sm">

@@ -1,18 +1,5 @@
 export { ApiRequestError, apiRequest } from "./client";
 export {
-  createCateringPackage,
-  deleteCateringPackage,
-  getCateringPackageById,
-  getCateringPackages,
-  updateCateringPackage,
-  type AvailabilityStatus,
-  type CateringMenuItem,
-  type CateringPackage,
-  type CreateCateringPackageInput,
-  type PackageStatus,
-  type UpdateCateringPackageInput,
-} from "./catering-packages";
-export {
   createCategory,
   deleteCategory,
   getCategories,
@@ -21,6 +8,18 @@ export {
   type CreateCategoryInput,
   type UpdateCategoryInput,
 } from "./categories";
+export {
+  createCateringPackage,
+  deleteCateringPackage,
+  getCateringPackageById,
+  getCateringPackages,
+  updateCateringPackage,
+  type AvailabilityStatus,
+  type CateringPackage,
+  type CreateCateringPackageInput,
+  type PackageStatus,
+  type UpdateCateringPackageInput,
+} from "./catering-packages";
 export {
   createManagerProfile,
   deleteManagerProfile,
@@ -31,3 +30,15 @@ export {
   type ManagerProfile,
   type UpdateManagerProfileInput,
 } from "./manager-profiles";
+export {
+  MENU_CATEGORY_OPTIONS,
+  createMenuItem,
+  deleteMenuItem,
+  getMenuItemById,
+  getMenuItems,
+  updateMenuItem,
+  type CreateMenuItemInput,
+  type MenuCategory,
+  type MenuItemRecord,
+  type UpdateMenuItemInput,
+} from "./menu-items";

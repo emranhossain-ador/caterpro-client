@@ -3,15 +3,6 @@ import { apiRequest } from "./client";
 export type PackageStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
 export type AvailabilityStatus = "AVAILABLE" | "UNAVAILABLE";
 
-export type CateringMenuItem = {
-  name: string;
-  description?: string;
-  category?: string;
-  image?: string;
-  isVegetarian?: boolean;
-  isAvailable?: boolean;
-};
-
 /** A package as stored by the Express API (api/src/modules/cateringPackage). */
 export type CateringPackage = {
   _id: string;
@@ -25,7 +16,7 @@ export type CateringPackage = {
   minimumGuests: number;
   maximumGuests: number;
   estimatedPreparationTime: number;
-  menuItems?: CateringMenuItem[];
+  menuItems?: string[];
   features?: string[];
   isFeatured?: boolean;
   availabilityStatus?: AvailabilityStatus;
@@ -46,7 +37,7 @@ export type CreateCateringPackageInput = {
   minimumGuests: number;
   maximumGuests: number;
   estimatedPreparationTime: number;
-  menuItems?: CateringMenuItem[];
+  menuItems?: string[];
   features?: string[];
   isFeatured?: boolean;
   availabilityStatus?: AvailabilityStatus;

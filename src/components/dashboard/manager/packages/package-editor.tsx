@@ -11,8 +11,10 @@ import {
   ApiRequestError,
   getCateringPackageById,
   getCategories,
+  getMenuItems,
   type CateringPackage,
   type Category,
+  type MenuItemRecord,
 } from "@/lib/api";
 import { PackageForm } from "./package-form";
 
@@ -22,7 +24,9 @@ const BACK = "/dashboard/manager/packages";
 export function PackageEditor({ packageId }: { packageId?: string }) {
   const router = useRouter();
   const profileState = useManagerProfile();
+  const managerProfileId = profileState.status === "ready" ? profileState.profile._id : undefined;
   const [categories, setCategories] = useState<Category[]>([]);
+  const [menuItems, setMenuItems] = useState<MenuItemRecord[]>([]);
   const [initial, setInitial] = useState<CateringPackage | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -34,12 +38,17 @@ export function PackageEditor({ packageId }: { packageId?: string }) {
     setNotFound(false);
 
     try {
-      const [categoryList, pkg] = await Promise.all([
+      const [categoryList, pkg, items] = await Promise.all([
         getCategories(),
         packageId ? getCateringPackageById(packageId) : Promise.resolve(null),
+        managerProfileId ? getMenuItems(managerProfileId) : Promise.resolve([]),
       ]);
-      setCategories(categoryList);
+
+      const activeCategory = categoryList.filter((category) => category.isActive);
+
+      setCategories(activeCategory);
       setInitial(pkg);
+      setMenuItems(items);
     } catch (err) {
       if (err instanceof ApiRequestError && (err.status === 404 || err.status === 400)) {
         setNotFound(true);
@@ -53,7 +62,7 @@ export function PackageEditor({ packageId }: { packageId?: string }) {
     } finally {
       setLoading(false);
     }
-  }, [packageId]);
+  }, [managerProfileId, packageId]);
 
   useEffect(() => {
     void load();
@@ -145,6 +154,7 @@ export function PackageEditor({ packageId }: { packageId?: string }) {
         <PackageForm
           key={packageId ?? "new"}
           categories={categories}
+          menuItems={menuItems}
           managerId={profileState.profile._id}
           initial={initial ?? undefined}
           onSuccess={() => router.push(BACK)}
