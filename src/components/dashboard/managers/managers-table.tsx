@@ -72,7 +72,7 @@ export function ManagersTable({ managers, busyId, onToggleActive }: ManagersTabl
                   <Switch
                     checked={manager.active}
                     disabled={busyId === manager.id}
-                    aria-label={`Account active: ${manager.name}`}
+                    aria-label={`Active: ${manager.name}`}
                   />
                 }
                 onConfirm={() => onToggleActive(manager)}

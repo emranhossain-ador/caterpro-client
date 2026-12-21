@@ -39,6 +39,8 @@ export async function uploadAvatarToImgBB(file: File): Promise<string> {
 interface AvatarUploadProps {
   file: File | null;
   onChange: (file: File | null) => void;
+  currentUrl?: string;
+  onRemoveCurrent?: () => void;
   uploading?: boolean;
   disabled?: boolean;
 }
@@ -46,17 +48,20 @@ interface AvatarUploadProps {
 export function AvatarUpload({
   file,
   onChange,
+  currentUrl = "",
+  onRemoveCurrent,
   uploading = false,
   disabled = false,
 }: AvatarUploadProps) {
   const id = useId();
-  const previewUrl = useMemo(() => (file ? URL.createObjectURL(file) : ""), [file]);
+  const objectUrl = useMemo(() => (file ? URL.createObjectURL(file) : ""), [file]);
+  const previewUrl = objectUrl || currentUrl;
 
   useEffect(() => {
     return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [previewUrl]);
+  }, [objectUrl]);
 
   function handleSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const selected = e.target.files?.[0];
@@ -153,15 +158,18 @@ export function AvatarUpload({
               )}
             >
               <UploadCloud className="size-3.5 text-primary" />
-              {file ? "Change photo" : "Upload avatar"}
+              {previewUrl ? "Change photo" : "Upload avatar"}
             </label>
-            {file && !uploading && (
+            {(file || (currentUrl && onRemoveCurrent)) && !uploading && (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 className="h-8 px-2.5 text-xs text-danger hover:bg-danger/10 hover:text-danger"
-                onClick={() => onChange(null)}
+                onClick={() => {
+                  if (file) onChange(null);
+                  else onRemoveCurrent?.();
+                }}
                 disabled={disabled}
               >
                 <Trash2 className="size-3.5" />

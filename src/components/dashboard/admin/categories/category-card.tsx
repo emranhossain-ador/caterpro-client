@@ -23,10 +23,10 @@ export function CategoryCard({ category, busy, onUpdated, onDelete, onToggleActi
 
   return (
     <Card className="overflow-hidden p-0">
-      <div className="relative h-36">
+      <div className="relative h-36 shrink-0">
         <SafeImage src={category.image ?? ""} alt={category.name} />
       </div>
-      <div className="p-4">
+      <div className="p-4 relative z-10 bg-card">
         <div className="flex items-start justify-between gap-2">
           <h2 className="font-semibold">{category.name}</h2>
           <StatusBadge status={active ? "active" : "inactive"} />

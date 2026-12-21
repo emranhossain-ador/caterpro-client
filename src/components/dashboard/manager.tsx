@@ -6,7 +6,6 @@ import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameMont
 import { Banknote, CalendarCheck, ChevronLeft, ChevronRight, CircleCheckBig, Clock, Hourglass, Inbox, Package, ReceiptText } from "lucide-react";
 import { BookingActions, Timeline } from "@/components/booking/booking-view";
 import { StatusChart, TrendChart } from "@/components/charts/charts";
-import { BusinessForm, ProfileForm } from "@/components/forms/profile-forms";
 import { EmptyState, PageHeader, StatCard, StatusBadge } from "@/components/shared/common";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle, Table } from "@/components/ui/card";
@@ -159,18 +158,6 @@ export function ManagerPayments() {
         )}
       </Card>
       <TransactionTable transactions={transactions} />
-    </div>
-  );
-}
-
-export function ManagerProfile() {
-  const { user, businesses } = useMine();
-  const business = businesses.find((b) => b.managerId === user.id) ?? { managerId: user.id, name: "", description: "", phone: user.phone, address: "", image: "" };
-  return (
-    <div className="space-y-5">
-      <PageHeader title="Business profile" description="Shown to customers on your package pages." />
-      <BusinessForm business={business} />
-      <ProfileForm user={user} title="Manager information" />
     </div>
   );
 }

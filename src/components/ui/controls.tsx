@@ -12,9 +12,17 @@ export function Checkbox({ className, ...props }: React.ComponentProps<typeof C.
     </C.Root>
   );
 }
-export function Switch({ className, ...props }: React.ComponentProps<typeof S.Root>) {
+/**
+ * Radix sets `data-state="checked"` on the switch, but a `DialogTrigger asChild` wrapper
+ * (see ConfirmDialog) overwrites it with the dialog's own `data-state="open"/"closed"`, so
+ * `data-[state=checked]` styles never match. Strip the injected value and style off
+ * `aria-checked`, which wrappers never touch.
+ */
+type SwitchProps = React.ComponentProps<typeof S.Root> & { "data-state"?: string };
+
+export function Switch({ className, "data-state": _injected, ...props }: SwitchProps) {
   return (
-    <S.Root className={cn("h-5 w-9 shrink-0 rounded-full bg-muted-foreground/40 p-0.5 transition-colors data-[state=checked]:bg-primary", className)} {...props}>
+    <S.Root className={cn("h-5 w-9 shrink-0 rounded-full bg-muted-foreground/40 p-0.5 transition-colors aria-checked:bg-primary", className)} {...props}>
       <S.Thumb className="block size-4 rounded-full bg-white transition-transform data-[state=checked]:translate-x-4" />
     </S.Root>
   );

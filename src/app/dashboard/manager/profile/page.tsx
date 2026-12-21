@@ -1,7 +1,11 @@
-"use client";
+import type { Metadata } from "next";
+import { ManagerProfileView } from "@/components/dashboard/manager/profile";
 
-import { ManagerProfile } from "@/components/dashboard/manager";
+export const metadata: Metadata = {
+  title: "Business Profile",
+  description: "Manage your catering business details and manager information.",
+};
 
 export default function Page() {
-  return <ManagerProfile />;
+  return <ManagerProfileView />;
 }
