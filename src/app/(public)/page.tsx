@@ -1,14 +1,13 @@
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, CalendarCheck, CreditCard, PartyPopper, ReceiptText, Search, Send, ShieldCheck, SlidersHorizontal, Star } from "lucide-react";
 import { Newsletter } from "@/components/footer/newsletter";
-import { PackageCard } from "@/components/packages/package-card";
+import { FeaturedPackages } from "@/components/packages/featured-packages";
 import { Avatar } from "@/components/shared/common";
 import { Reveal } from "@/components/shared/motion";
 import { SafeImage } from "@/components/shared/safe-image";
 import { Button } from "@/components/ui/button";
 import { CATEGORIES } from "@/data/mock-categories";
 import { GALLERY, TESTIMONIALS } from "@/data/mock-content";
-import { PACKAGES } from "@/data/mock-packages";
 import { IMG } from "@/lib/images";
 
 const STEPS = [
@@ -64,10 +63,16 @@ export default function HomePage() {
       </section>
 
       <section className="container-page pt-24">
-        <Heading eyebrow="Signature menus" title="Featured catering packages" action={<Button asChild variant="outline"><Link href="/packages">View all packages</Link></Button>} />
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {[PACKAGES[0], PACKAGES[3], PACKAGES[8]].map((p, i) => <Reveal key={p.id} delay={i * 0.1}><PackageCard pkg={p} /></Reveal>)}
-        </div>
+        <Heading
+          eyebrow="Signature menus"
+          title="Featured catering packages"
+          action={
+            <Button asChild variant="outline">
+              <Link href="/packages">All Catering Packages <ArrowRight /></Link>
+            </Button>
+          }
+        />
+        <FeaturedPackages />
       </section>
 
       <section className="container-page pt-24">
