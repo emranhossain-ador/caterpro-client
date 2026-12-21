@@ -75,6 +75,39 @@ export type CreateCateringPackageInput = {
 
 export type UpdateCateringPackageInput = Partial<CreateCateringPackageInput>;
 
+export type PublicCateringPackage = Omit<CateringPackage, "categoryId"> & {
+  categoryId: string | PopulatedPackageCategory;
+};
+
+export type PublicCateringPackageFilters = {
+  search?: string;
+  categoryId?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  sort?: "asc" | "desc";
+  page?: number;
+  pageSize?: number;
+};
+
+export type PublicCateringPackagesResult = {
+  items: PublicCateringPackage[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+};
+
+export function getPublicCateringPackages(filters: PublicCateringPackageFilters = {}) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined && value !== "") query.set(key, String(value));
+  }
+  const suffix = query.toString();
+  return apiRequest<PublicCateringPackagesResult>(
+    `/catering-packages/public${suffix ? `?${suffix}` : ""}`,
+  );
+}
+
 export function getCateringPackages() {
   return apiRequest<CateringPackage[]>("/catering-packages");
 }

@@ -14,12 +14,16 @@ export {
   getCateringPackageById,
   getCateringPackageBySlug,
   getCateringPackages,
+  getPublicCateringPackages,
   updateCateringPackage,
   type AvailabilityStatus,
   type CateringPackage,
   type CateringPackageDetails,
   type CreateCateringPackageInput,
   type PackageStatus,
+  type PublicCateringPackage,
+  type PublicCateringPackageFilters,
+  type PublicCateringPackagesResult,
   type UpdateCateringPackageInput,
 } from "./catering-packages";
 export {
