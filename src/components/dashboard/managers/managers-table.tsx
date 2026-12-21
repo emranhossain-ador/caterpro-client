@@ -4,16 +4,19 @@ import { Avatar, ConfirmDialog, EmptyState, StatusBadge } from "@/components/sha
 import { Table } from "@/components/ui/card";
 import { Switch } from "@/components/ui/controls";
 import { day } from "@/lib/formatters";
+import type { ManagerProfile } from "@/lib/api";
 import { ManagerDetailsDialog } from "./manager-details-dialog";
 import type { ManagerRecord } from "./types";
 
 interface ManagersTableProps {
   managers: ManagerRecord[];
+  /** Manager profiles fetched from the API, keyed by user id. */
+  profiles: Record<string, ManagerProfile>;
   busyId: string | null;
   onToggleActive: (manager: ManagerRecord) => void;
 }
 
-export function ManagersTable({ managers, busyId, onToggleActive }: ManagersTableProps) {
+export function ManagersTable({ managers, profiles, busyId, onToggleActive }: ManagersTableProps) {
   if (!managers.length) {
     return (
       <EmptyState
@@ -37,52 +40,65 @@ export function ManagersTable({ managers, busyId, onToggleActive }: ManagersTabl
         </tr>
       </thead>
       <tbody>
-        {managers.map((manager) => (
-          <tr key={manager.id}>
-            <td>
-              <div className="flex min-w-52 items-center gap-3">
-                <Avatar name={manager.name} src={manager.image || undefined} />
-                <span className="min-w-0 font-medium">
-                  {manager.name}
-                  <span className="block truncate text-xs font-normal text-muted-foreground">
-                    {manager.email}
+        {managers.map((manager) => {
+          const profile = profiles[manager.id];
+          const businessName = profile?.businessName || manager.businessName;
+          const businessLine = profile?.businessAddress || profile?.businessDescription;
+
+          return (
+            <tr key={manager.id}>
+              <td>
+                <div className="flex min-w-52 items-center gap-3">
+                  <Avatar name={manager.name} src={manager.image || undefined} />
+                  <span className="min-w-0 font-medium">
+                    {manager.name}
+                    <span className="block truncate text-xs font-normal text-muted-foreground">
+                      {manager.email}
+                    </span>
                   </span>
-                </span>
-              </div>
-            </td>
-            <td className="min-w-36">{manager.businessName || "—"}</td>
-            <td className="whitespace-nowrap text-muted-foreground">
-              {manager.phoneNumber || "—"}
-            </td>
-            <td className="whitespace-nowrap">{day(manager.joined)}</td>
-            <td>
-              <StatusBadge status={manager.active ? "active" : "inactive"} />
-            </td>
-            <td>
-              <ConfirmDialog
-                title={`${manager.active ? "Deactivate" : "Activate"} ${manager.name}?`}
-                description={
-                  manager.active
-                    ? "They will be blocked from signing in until reactivated."
-                    : "They will be allowed to sign in again."
-                }
-                confirmLabel={manager.active ? "Deactivate" : "Activate"}
-                destructive={manager.active}
-                trigger={
-                  <Switch
-                    checked={manager.active}
-                    disabled={busyId === manager.id}
-                    aria-label={`Active: ${manager.name}`}
-                  />
-                }
-                onConfirm={() => onToggleActive(manager)}
-              />
-            </td>
-            <td>
-              <ManagerDetailsDialog manager={manager} />
-            </td>
-          </tr>
-        ))}
+                </div>
+              </td>
+              <td className="min-w-40">
+                <span className="font-medium">{businessName || "—"}</span>
+                {businessLine ? (
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {businessLine}
+                  </span>
+                ) : null}
+              </td>
+              <td className="whitespace-nowrap text-muted-foreground">
+                {profile?.businessPhone || manager.phoneNumber || "—"}
+              </td>
+              <td className="whitespace-nowrap">{day(manager.joined)}</td>
+              <td>
+                <StatusBadge status={manager.active ? "active" : "inactive"} />
+              </td>
+              <td>
+                <ConfirmDialog
+                  title={`${manager.active ? "Deactivate" : "Activate"} ${manager.name}?`}
+                  description={
+                    manager.active
+                      ? "They will be blocked from signing in until reactivated."
+                      : "They will be allowed to sign in again."
+                  }
+                  confirmLabel={manager.active ? "Deactivate" : "Activate"}
+                  destructive={manager.active}
+                  trigger={
+                    <Switch
+                      checked={manager.active}
+                      disabled={busyId === manager.id}
+                      aria-label={`Active: ${manager.name}`}
+                    />
+                  }
+                  onConfirm={() => onToggleActive(manager)}
+                />
+              </td>
+              <td>
+                <ManagerDetailsDialog manager={manager} profile={profile} />
+              </td>
+            </tr>
+          );
+        })}
       </tbody>
     </Table>
   );

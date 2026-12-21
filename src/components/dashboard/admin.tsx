@@ -96,7 +96,7 @@ function AddManager({ done }: { done: () => void }) {
       if (findAccount(users, v.email)) return setError("email", { message: "Email already in use. Change that customer's role instead." });
       const id = uid("u");
       saveUser({ id, name: v.name, email: v.email, phone: v.phone, role: "manager", active: true, avatar: "", joined: new Date().toISOString().slice(0, 10) });
-      saveBusiness({ managerId: id, name: v.business, description: "New catering partner.", phone: v.phone, address: "Dhaka", image: "" });
+      saveBusiness({ managerId: id, name: v.business, email: v.email, description: "New catering partner.", phone: v.phone, address: "Dhaka", image: "" });
       toast.success("Manager authorised");
       done();
     })}>
@@ -119,7 +119,7 @@ export function AdminPeople({ role }: { role: "manager" | "customer" }) {
   function changeRole(u: User, next: Role) {
     saveUser({ ...u, role: next });
     if (next === "manager" && !businesses.some((b) => b.managerId === u.id))
-      saveBusiness({ managerId: u.id, name: `${u.name}'s Catering`, description: "New catering partner.", phone: u.phone, address: u.address ?? "Dhaka", image: "" });
+      saveBusiness({ managerId: u.id, name: `${u.name}'s Catering`, email: u.email, description: "New catering partner.", phone: u.phone, address: u.address ?? "Dhaka", image: "" });
     toast.success(`${u.name} is now ${titleCase(next)}`);
   }
 

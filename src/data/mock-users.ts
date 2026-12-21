@@ -19,7 +19,7 @@ export const USERS: User[] = [
 ];
 
 export const BUSINESSES: Business[] = [
-  { managerId: "u-mgr1", name: "Saffron Table Catering", description: "Wedding and banquet specialists known for slow-cooked kacchi and careful service.", phone: "01811-222333", address: "Banani, Dhaka", image: IMG.chef },
-  { managerId: "u-mgr2", name: "Dhaka Feast Co.", description: "Corporate lunches and conference catering delivered on schedule.", phone: "01911-444555", address: "Motijheel, Dhaka", image: IMG.plated },
-  { managerId: "u-mgr3", name: "Green Fork Kitchen", description: "Fresh, seasonal menus for birthdays, gardens and family tables.", phone: "01611-666777", address: "Dhanmondi, Dhaka", image: IMG.spread },
+  { managerId: "u-mgr1", name: "Saffron Table Catering", email: "manager@caterpro.demo", description: "Wedding and banquet specialists known for slow-cooked kacchi and careful service.", phone: "01811-222333", address: "Banani, Dhaka", image: IMG.chef },
+  { managerId: "u-mgr2", name: "Dhaka Feast Co.", email: "rashed@dhakafeast.example", description: "Corporate lunches and conference catering delivered on schedule.", phone: "01911-444555", address: "Motijheel, Dhaka", image: IMG.plated },
+  { managerId: "u-mgr3", name: "Green Fork Kitchen", email: "maliha@greenfork.example", description: "Fresh, seasonal menus for birthdays, gardens and family tables.", phone: "01611-666777", address: "Dhanmondi, Dhaka", image: IMG.spread },
 ];

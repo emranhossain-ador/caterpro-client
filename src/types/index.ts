@@ -11,7 +11,7 @@ export interface User {
   active: boolean; avatar?: string; joined: string; address?: string;
 }
 export interface Business {
-  managerId: string; name: string; description: string; phone?: string; address: string; image: string;
+  managerId: string; name: string; email: string; description: string; phone?: string; address: string; image: string;
 }
 export interface Category { id: string; name: string; description: string; image: string }
 export interface MenuItem {

@@ -25,7 +25,6 @@ const addManagerSchema = z.object({
     .string()
     .trim()
     .regex(/^(\+?88)?01\d{3}-?\d{6}$/, "Enter a valid Bangladeshi mobile number"),
-  businessName: z.string().trim().min(2, "Enter the catering business name"),
   address: z.string().trim().max(200, "Keep address under 200 characters"),
 });
 
@@ -52,7 +51,6 @@ export function AddManagerForm({ onSuccess, onCancel }: AddManagerFormProps) {
       name: "",
       email: "",
       phoneNumber: "",
-      businessName: "",
       address: "",
     },
   });
@@ -79,7 +77,6 @@ export function AddManagerForm({ onSuccess, onCancel }: AddManagerFormProps) {
         role: MANAGER_ROLE,
         data: {
           phoneNumber: values.phoneNumber,
-          businessName: values.businessName,
           address: values.address || "Dhaka",
         },
       });
@@ -103,7 +100,6 @@ export function AddManagerForm({ onSuccess, onCancel }: AddManagerFormProps) {
           email: values.email,
           role: MANAGER_ROLE,
           phoneNumber: values.phoneNumber,
-          businessName: values.businessName,
           address: values.address || "Dhaka",
           banned: false,
           createdAt: new Date().toISOString(),
@@ -158,12 +154,11 @@ export function AddManagerForm({ onSuccess, onCancel }: AddManagerFormProps) {
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3.5">
         <Field
           label="Manager name"
           htmlFor="mgr-name"
           error={errors.name?.message}
-          className="sm:col-span-2"
         >
           <Input
             placeholder="Tariq Hasan"
@@ -176,7 +171,6 @@ export function AddManagerForm({ onSuccess, onCancel }: AddManagerFormProps) {
           label="Email address"
           htmlFor="mgr-email"
           error={errors.email?.message}
-          className="sm:col-span-2"
         >
           <Input
             type="email"
@@ -201,22 +195,9 @@ export function AddManagerForm({ onSuccess, onCancel }: AddManagerFormProps) {
         </Field>
 
         <Field
-          label="Business name"
-          htmlFor="mgr-business"
-          error={errors.businessName?.message}
-        >
-          <Input
-            placeholder="Royal Feast Catering"
-            {...invalid("mgr-business", errors.businessName)}
-            {...register("businessName")}
-          />
-        </Field>
-
-        <Field
           label="Address (optional)"
           htmlFor="mgr-address"
           error={errors.address?.message}
-          className="sm:col-span-2"
         >
           <Input
             placeholder="Banani, Dhaka"

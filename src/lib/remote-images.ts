@@ -2,6 +2,7 @@
 export const REMOTE_IMAGE_HOSTNAMES = [
   "images.unsplash.com/*",
   "images.unsplash.com",
+  "plus.unsplash.com",
   "i.ibb.co",
   "i.ibb.co.com",
   "lh3.googleusercontent.com",

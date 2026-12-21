@@ -8,3 +8,13 @@ export {
   type CreateCategoryInput,
   type UpdateCategoryInput,
 } from "./categories";
+export {
+  createManagerProfile,
+  deleteManagerProfile,
+  getManagerProfileById,
+  getManagerProfileByUserId,
+  updateManagerProfile,
+  type CreateManagerProfileInput,
+  type ManagerProfile,
+  type UpdateManagerProfileInput,
+} from "./manager-profiles";

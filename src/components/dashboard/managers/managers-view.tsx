@@ -7,6 +7,7 @@ import { PageHeader, Pagination, SearchInput } from "@/components/shared/common"
 import { Button } from "@/components/ui/button";
 import { Card, Skeleton } from "@/components/ui/card";
 import { authClient } from "@/lib/auth-client";
+import { getManagerProfileByUserId, type ManagerProfile } from "@/lib/api";
 import { paginate } from "../tables";
 import { AddManagerDialog } from "./add-manager-dialog";
 import { ManagersStats } from "./managers-stats";
@@ -27,6 +28,26 @@ export function ManagersView() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [profiles, setProfiles] = useState<Record<string, ManagerProfile>>({});
+
+  /** Business info lives in the manager-profiles collection, keyed by the Better Auth user id. */
+  const loadProfiles = useCallback(async (list: ManagerRecord[]) => {
+    const entries = await Promise.all(
+      list.map(async (manager) => {
+        try {
+          return [manager.id, await getManagerProfileByUserId(manager.id)] as const;
+        } catch {
+          return null; // no profile created yet (404) or API unreachable
+        }
+      }),
+    );
+
+    const map: Record<string, ManagerProfile> = {};
+    for (const entry of entries) {
+      if (entry) map[entry[0]] = entry[1];
+    }
+    setProfiles(map);
+  }, []);
 
   const loadManagers = useCallback(async (silent = false) => {
     if (silent) setRefreshing(true);
@@ -54,13 +75,14 @@ export function ManagersView() {
         mapAuthUserToManager(u as BetterAuthListedUser),
       );
       setManagers(list);
+      void loadProfiles(list);
     } catch {
       setError("Unable to reach the server. Please try again.");
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [loadProfiles]);
 
   useEffect(() => {
     void loadManagers(false);
@@ -70,9 +92,11 @@ export function ManagersView() {
     const term = search.trim().toLowerCase();
     if (!term) return managers;
     return managers.filter((m) =>
-      `${m.name} ${m.email} ${m.businessName}`.toLowerCase().includes(term),
+      `${m.name} ${m.email} ${m.businessName} ${profiles[m.id]?.businessName ?? ""}`
+        .toLowerCase()
+        .includes(term),
     );
-  }, [managers, search]);
+  }, [managers, profiles, search]);
 
   const view = paginate(filtered, page);
 
@@ -169,6 +193,7 @@ export function ManagersView() {
           <>
             <ManagersTable
               managers={view.rows}
+              profiles={profiles}
               busyId={busyId}
               onToggleActive={(m) => void handleToggleActive(m)}
             />
