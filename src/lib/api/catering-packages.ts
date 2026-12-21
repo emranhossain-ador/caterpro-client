@@ -4,6 +4,10 @@ export type PackageStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
 export type AvailabilityStatus = "AVAILABLE" | "UNAVAILABLE";
 
 /** A package as stored by the Express API (api/src/modules/cateringPackage). */
+export type PopulatedMenuItemReference = {
+  _id: string;
+};
+
 export type CateringPackage = {
   _id: string;
   managerId: string;
@@ -16,7 +20,7 @@ export type CateringPackage = {
   minimumGuests: number;
   maximumGuests: number;
   estimatedPreparationTime: number;
-  menuItems?: string[];
+  menuItems?: (string | PopulatedMenuItemReference)[];
   features?: string[];
   isFeatured?: boolean;
   availabilityStatus?: AvailabilityStatus;

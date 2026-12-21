@@ -104,7 +104,9 @@ export function PackageForm({ categories, menuItems, managerId, initial, onSucce
       minimumGuests: initial ? String(initial.minimumGuests) : "",
       maximumGuests: initial ? String(initial.maximumGuests) : "",
       estimatedPreparationTime: initial ? String(initial.estimatedPreparationTime) : "",
-      menuItems: initial?.menuItems ?? [],
+      menuItems: initial?.menuItems?.map((item) =>
+        typeof item === "string" ? item : item._id,
+      ) ?? [],
       isFeatured: initial?.isFeatured ?? false,
       status: initial?.status ?? "DRAFT",
       availabilityStatus: initial?.availabilityStatus ?? "AVAILABLE",
