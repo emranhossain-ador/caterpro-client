@@ -1,7 +1,5 @@
-"use client";
-
-import { PackageAdmin } from "@/components/dashboard/packages";
+import { PackagesView } from "@/components/dashboard/manager/packages";
 
 export default function Page() {
-  return <PackageAdmin role="manager" />;
+  return <PackagesView />;
 }

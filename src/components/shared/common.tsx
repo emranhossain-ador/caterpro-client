@@ -50,6 +50,7 @@ const TONES: Record<string, string> = {
 const TONE_FOR: Record<string, string> = {
   pending: "gold", preparation: "gold", in_progress: "gold", unpaid: "gray", cancelled: "gray", refunded: "gray",
   confirmed: "green", completed: "green", paid: "green", successful: "green", active: "green", available: "green", visible: "green",
+  published: "green", draft: "gold", archived: "gray",
   rejected: "red", failed: "red", inactive: "red", hidden: "red", unavailable: "gray",
 };
 export function StatusBadge({ status }: { status: string }) {

@@ -1,7 +1,5 @@
-"use client";
-
-import { PackageEditor } from "@/components/dashboard/packages";
+import { PackageEditor } from "@/components/dashboard/manager/packages";
 
 export default function Page() {
-  return <PackageEditor role="manager" />;
+  return <PackageEditor />;
 }

@@ -1,0 +1,156 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { EmptyState, PageHeader } from "@/components/shared/common";
+import { Button } from "@/components/ui/button";
+import { Card, Skeleton } from "@/components/ui/card";
+import { useManagerProfile } from "@/hooks/use-manager-profile";
+import {
+  ApiRequestError,
+  getCateringPackageById,
+  getCategories,
+  type CateringPackage,
+  type Category,
+} from "@/lib/api";
+import { PackageForm } from "./package-form";
+
+const BACK = "/dashboard/manager/packages";
+
+/** Create / edit page shell: loads the profile, categories and (when editing) the package. */
+export function PackageEditor({ packageId }: { packageId?: string }) {
+  const router = useRouter();
+  const profileState = useManagerProfile();
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [initial, setInitial] = useState<CateringPackage | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    setNotFound(false);
+
+    try {
+      const [categoryList, pkg] = await Promise.all([
+        getCategories(),
+        packageId ? getCateringPackageById(packageId) : Promise.resolve(null),
+      ]);
+      setCategories(categoryList);
+      setInitial(pkg);
+    } catch (err) {
+      if (err instanceof ApiRequestError && (err.status === 404 || err.status === 400)) {
+        setNotFound(true);
+      } else {
+        setError(
+          err instanceof ApiRequestError
+            ? err.message
+            : "Unable to reach the API. Please try again.",
+        );
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [packageId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const profileError = profileState.status === "error" ? profileState.message : "";
+
+  if (loading || profileState.status === "loading") {
+    return (
+      <div className="space-y-5" aria-busy="true">
+        <PageHeader title={packageId ? "Edit package" : "Create package"} />
+        <Card className="max-w-3xl min-w-0 space-y-4">
+          <Skeleton className="h-10" />
+          <Skeleton className="h-24" />
+          <Skeleton className="h-10" />
+          <Skeleton className="h-10" />
+        </Card>
+      </div>
+    );
+  }
+
+  if (error || profileError) {
+    return (
+      <div className="space-y-5">
+        <PageHeader title={packageId ? "Edit package" : "Create package"} />
+        <p
+          role="alert"
+          className="rounded-xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-sm text-danger"
+        >
+          {error || profileError}
+        </p>
+        <Button asChild variant="outline">
+          <Link href={BACK}>Back to packages</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  if (profileState.status === "missing") {
+    return (
+      <div className="space-y-5">
+        <PageHeader title="Create package" />
+        <EmptyState
+          title="Business profile required"
+          text="Packages are stored against your manager profile. Create the profile first, then come back here."
+          action={
+            <Button asChild>
+              <Link href="/dashboard/manager/profile">Set up business profile</Link>
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
+
+  if (notFound || (packageId && !initial)) {
+    return (
+      <div className="space-y-5">
+        <PageHeader title="Package not found" />
+        <EmptyState
+          title="Package not found"
+          text="It may have been deleted, or the link is no longer valid."
+          action={
+            <Button asChild>
+              <Link href={BACK}>Back to packages</Link>
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
+
+  // profileState is "ready" past this point (the branches above cover loading/error/missing).
+  if (profileState.status !== "ready") return null;
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title={initial ? `Edit ${initial.name}` : "Create package"}
+        description="Package details are saved through the CaterPro API."
+        action={
+          <Button asChild variant="outline">
+            <Link href={BACK}>Back to packages</Link>
+          </Button>
+        }
+      />
+
+      <Card className="max-w-3xl min-w-0">
+        <PackageForm
+          key={packageId ?? "new"}
+          categories={categories}
+          managerId={profileState.profile._id}
+          initial={initial ?? undefined}
+          onSuccess={() => router.push(BACK)}
+          onCancel={() => router.push(BACK)}
+        />
+      </Card>
+    </div>
+  );
+}
