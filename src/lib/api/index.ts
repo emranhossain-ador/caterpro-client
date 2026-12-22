@@ -1,4 +1,14 @@
-export { ApiRequestError, apiRequest } from "./client";
+export { ApiRequestError, apiRequest, clearApiToken } from "./client";
+export {
+  cancelBooking,
+  createBooking,
+  getBookingById,
+  getBookingsForCurrentUser,
+  updateBookingStatus,
+  type BookingRecord,
+  type BookingStatus,
+  type CreateBookingInput,
+} from "./bookings";
 export {
   createCategory,
   deleteCategory,

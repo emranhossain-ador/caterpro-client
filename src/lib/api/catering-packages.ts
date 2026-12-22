@@ -84,6 +84,7 @@ export type PublicCateringPackageFilters = {
   categoryId?: string;
   minPrice?: number;
   maxPrice?: number;
+  featuredOnly?: boolean;
   sort?: "asc" | "desc";
   page?: number;
   pageSize?: number;

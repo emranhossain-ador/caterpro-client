@@ -1,6 +1,6 @@
 # CaterPro frontend
 
-Next.js (App Router) + TypeScript + Tailwind CSS v4 + shadcn-style components on Radix. Frontend only, with mock data.
+Next.js (App Router) + TypeScript + Tailwind CSS v4 + shadcn-style components on Radix, integrated with the CaterPro Express API and Better Auth.
 
 ## Run it
 
@@ -54,8 +54,8 @@ Dev: typescript, tailwindcss, @tailwindcss/postcss, eslint, eslint-config-next, 
 
 ## Mock-only behaviour
 
-- Authentication is not secure. Passwords are never checked or stored. Route guards run in the browser only.
-- All data lives in the browser. Booking rules are enforced only in the UI.
+- Better Auth validates real sign-in sessions. Private Express API calls receive a short-lived server-signed JWT and enforce role and ownership checks.
+- Some dashboard areas and booking/payment flows still use browser-local mock state; they are not persisted by the API.
 - Payments are simulated. You choose success or failure; nothing is charged and no gateway is contacted.
 - Google login, password reset, newsletter and contact form send nothing.
 - Uploaded images are downscaled and kept as data URLs in localStorage.
@@ -77,4 +77,4 @@ Dev: typescript, tailwindcss, @tailwindcss/postcss, eslint, eslint-config-next, 
 | `askAssistant` | `POST /api/assistant` calling Gemini; the key stays on the server |
 | Contact and newsletter handlers | Email or CRM endpoints |
 
-Put new secrets on the Express server only. Anything prefixed `NEXT_PUBLIC_` is visible to visitors.
+For API authentication, set the same strong `JWT_SECRET` in both `api/.env` and the Next.js server environment (`web/.env`). The Next.js `/api/api-token` route validates the Better Auth session and signs short-lived API JWTs; the secret is server-only and must never use the `NEXT_PUBLIC_` prefix. Private API routes verify the JWT and enforce role and resource ownership. Public package/category reads remain unauthenticated.

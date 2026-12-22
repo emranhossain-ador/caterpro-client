@@ -13,6 +13,7 @@ import { TRANSACTIONS } from "@/data/mock-transactions";
 import { BUSINESSES, USERS } from "@/data/mock-users";
 import { signOut as authSignOut, useSession } from "@/lib/auth-client";
 import { createSavedPackage, deleteSavedPackageForUser, getSavedPackagesByUserId, type SavedPackageRecord } from "@/lib/api";
+import { clearApiToken } from "@/lib/api/client";
 import { canCancel, canRespond, nextStatus } from "@/services/booking.service";
 import type { Booking, Business, CateringPackage, Category, Role, Transaction, User } from "@/types";
 
@@ -61,6 +62,7 @@ function useStoreValue() {
     return {
       signIn: (id: string) => patch(() => ({ sessionId: id })),
       signOut: () => {
+        clearApiToken();
         patch(() => ({ sessionId: null }));
         void authSignOut().catch(() => { /* ignore if no active Better Auth session */ });
       },
@@ -160,6 +162,7 @@ function useStoreValue() {
   const savedPackagesUserRole = user?.role;
 
   useEffect(() => {
+    clearApiToken();
     if (!savedPackagesUserId || savedPackagesUserRole !== "customer" || !OBJECT_ID_PATTERN.test(savedPackagesUserId)) {
       setSavedPackages([]);
       setSavedPackagesLoading(false);

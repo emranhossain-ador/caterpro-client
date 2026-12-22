@@ -14,6 +14,7 @@ import { Checkbox } from "@/components/ui/controls";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { signIn as authSignIn } from "@/lib/auth-client";
+import { clearApiToken } from "@/lib/api/client";
 import { HOME_FOR } from "@/lib/constants";
 import type { Role } from "@/types";
 import { GoogleButton, OrDivider, PasswordInput, fieldInvalid } from "./auth-field-helpers";
@@ -61,6 +62,7 @@ export function LoginForm({ next }: { next?: string }) {
     setError("");
 
     try {
+      clearApiToken();
       const { data, error: authError } = await authSignIn.email({
         email,
         password,

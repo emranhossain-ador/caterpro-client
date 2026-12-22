@@ -11,9 +11,9 @@ import { Skeleton } from "@/components/ui/card";
 import {
   ApiRequestError,
   getCategories,
-  getCateringPackages,
+  getPublicCateringPackages,
   type Category,
-  type CateringPackage,
+  type PublicCateringPackage,
 } from "@/lib/api";
 import { taka } from "@/lib/formatters";
 import { WishButton } from "./package-card";
@@ -47,7 +47,7 @@ function FeaturedPackagesSkeleton() {
 }
 
 export function FeaturedPackages() {
-  const [packages, setPackages] = useState<CateringPackage[]>([]);
+  const [packages, setPackages] = useState<PublicCateringPackage[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -57,19 +57,12 @@ export function FeaturedPackages() {
     setError("");
 
     try {
-      const [allPackages, allCategories] = await Promise.all([
-        getCateringPackages(),
+      const [featuredPackages, allCategories] = await Promise.all([
+        getPublicCateringPackages({ featuredOnly: true, pageSize: 6 }),
         getCategories(),
       ]);
 
-      const featured = allPackages.filter(
-        (pkg) =>
-          pkg.isFeatured === true &&
-          pkg.status === "PUBLISHED" &&
-          pkg.availabilityStatus !== "UNAVAILABLE",
-      );
-
-      setPackages(featured);
+      setPackages(featuredPackages.items);
       setCategories(allCategories);
     } catch (err) {
       setError(
@@ -132,7 +125,9 @@ export function FeaturedPackages() {
   return (
     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {packages.slice(0, 6).map((pkg, i) => {
-        const categoryName = categoryNameById.get(pkg.categoryId) ?? "Catering";
+        const categoryName = typeof pkg.categoryId === "string"
+          ? categoryNameById.get(pkg.categoryId) ?? "Catering"
+          : pkg.categoryId.name;
 
         return (
           <Reveal key={pkg._id} delay={i * 0.1}>
