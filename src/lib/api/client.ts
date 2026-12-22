@@ -14,7 +14,7 @@ type ApiEnvelope<T> = {
   data?: T;
 };
 
-function apiBaseUrl() {
+export function apiBaseUrl() {
   return (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3030").replace(/\/$/, "");
 }
 

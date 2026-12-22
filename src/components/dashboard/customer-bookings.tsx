@@ -12,7 +12,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { NativeSelect } from "@/components/ui/input";
 import { useStore } from "@/hooks/use-store";
 import { ApiRequestError, cancelBooking, deleteBookingFromCustomerHistory, getBookingsForCurrentUser, type BookingRecord, type BookingStatus } from "@/lib/api";
-import { day, taka } from "@/lib/formatters";
+import { day, taka, timeRange } from "@/lib/formatters";
 import { paginate } from "./tables";
 
 const STATUS_OPTIONS: { value: BookingStatus | ""; label: string }[] = [
@@ -160,7 +160,7 @@ export function CustomerBookingsView() {
                     </div>
                     <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
                       <p className="flex items-center gap-2 text-muted-foreground"><CalendarDays className="size-4 shrink-0 text-gold-ink" />{booking.eventType} · {day(booking.eventDate)}</p>
-                      <p className="flex items-center gap-2 text-muted-foreground"><Clock3 className="size-4 shrink-0 text-gold-ink" />{booking.eventTime}</p>
+                      <p className="flex items-center gap-2 text-muted-foreground"><Clock3 className="size-4 shrink-0 text-gold-ink" />{timeRange(booking.eventTime, booking.eventEndTime)}</p>
                       <p className="flex items-center gap-2 text-muted-foreground"><Users className="size-4 shrink-0 text-gold-ink" />{booking.guestCount} guests</p>
                       <p className="flex min-w-0 items-center gap-2 text-muted-foreground"><MapPin className="size-4 shrink-0 text-gold-ink" /><span className="truncate">{booking.eventLocation}</span></p>
                     </div>

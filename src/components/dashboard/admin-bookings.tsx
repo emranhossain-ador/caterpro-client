@@ -24,7 +24,7 @@ import {
   type BookingStatus,
   type ManagerProfile,
 } from "@/lib/api";
-import { day, taka, titleCase } from "@/lib/formatters";
+import { day, taka, timeRange, titleCase } from "@/lib/formatters";
 import { paginate } from "./tables";
 
 const BOOKING_STATUSES: { value: BookingStatus | ""; label: string }[] = [
@@ -123,7 +123,7 @@ function MobileBookingCard({
         <div className="space-y-2 text-sm">
           <p className="flex items-start justify-between gap-3"><span className="shrink-0 text-muted-foreground">Customer</span><span className="text-right font-medium">{booking.contactInformation.name}</span></p>
           <p className="flex items-start justify-between gap-3"><span className="shrink-0 text-muted-foreground">Manager</span><span className="text-right font-medium">{managerName}</span></p>
-          <p className="flex items-start justify-between gap-3"><span className="flex shrink-0 items-center gap-1.5 text-muted-foreground"><CalendarDays className="size-4" />Event</span><span className="text-right font-medium">{booking.eventType}<span className="block text-xs font-normal text-muted-foreground">{day(booking.eventDate)} · {booking.eventTime}</span></span></p>
+          <p className="flex items-start justify-between gap-3"><span className="flex shrink-0 items-center gap-1.5 text-muted-foreground"><CalendarDays className="size-4" />Event</span><span className="text-right font-medium">{booking.eventType}<span className="block text-xs font-normal text-muted-foreground">{day(booking.eventDate)} · {timeRange(booking.eventTime, booking.eventEndTime)}</span></span></p>
           <p className="flex items-start justify-between gap-3"><span className="flex shrink-0 items-center gap-1.5 text-muted-foreground"><MapPin className="size-4" />Venue</span><span className="min-w-0 truncate text-right font-medium">{booking.eventLocation}</span></p>
           <p className="flex items-start justify-between gap-3"><span className="flex shrink-0 items-center gap-1.5 text-muted-foreground"><Users className="size-4" />Guests</span><span className="font-medium">{booking.guestCount}</span></p>
         </div>
@@ -434,7 +434,7 @@ export function AdminBookingsView() {
                     </td>
                     <td className="min-w-40"><span className="font-medium">{booking.contactInformation.name}</span><span className="block text-xs text-muted-foreground">{booking.contactInformation.phone}{booking.contactInformation.email ? ` · ${booking.contactInformation.email}` : ""}</span></td>
                     <td className="min-w-36">{managerNameById.get(booking.managerId) ?? booking.managerId}</td>
-                    <td className="min-w-44">{booking.eventType}<span className="flex items-center gap-1 text-xs text-muted-foreground"><CalendarDays className="size-3.5" />{day(booking.eventDate)} · {booking.eventTime}</span><span className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="size-3.5" />{booking.eventLocation}</span></td>
+                    <td className="min-w-44">{booking.eventType}<span className="flex items-center gap-1 text-xs text-muted-foreground"><CalendarDays className="size-3.5" />{day(booking.eventDate)} · {timeRange(booking.eventTime, booking.eventEndTime)}</span><span className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="size-3.5" />{booking.eventLocation}</span></td>
                     <td className="whitespace-nowrap tabular-nums">{booking.guestCount}</td>
                     <td className="whitespace-nowrap tabular-nums font-medium">{taka(booking.totalAmount)}</td>
                     <td><StatusBadge status={booking.bookingStatus.toLowerCase()} /></td>

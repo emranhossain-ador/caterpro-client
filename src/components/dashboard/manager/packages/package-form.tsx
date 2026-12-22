@@ -54,6 +54,8 @@ const packageSchema = z
     minimumGuests: wholeNumber("Minimum guests", 1),
     maximumGuests: wholeNumber("Maximum guests", 1),
     estimatedPreparationTime: wholeNumber("Preparation time", 0),
+    preparationBufferMinutes: wholeNumber("Preparation buffer", 0),
+    cleanupBufferMinutes: wholeNumber("Cleanup buffer", 0),
     menuItems: z.array(z.string()),
     isFeatured: z.boolean(),
     status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]),
@@ -104,6 +106,8 @@ export function PackageForm({ categories, menuItems, managerId, initial, onSucce
       minimumGuests: initial ? String(initial.minimumGuests) : "",
       maximumGuests: initial ? String(initial.maximumGuests) : "",
       estimatedPreparationTime: initial ? String(initial.estimatedPreparationTime) : "",
+      preparationBufferMinutes: String(initial?.preparationBufferMinutes ?? 60),
+      cleanupBufferMinutes: String(initial?.cleanupBufferMinutes ?? 60),
       menuItems: initial?.menuItems?.map((item) =>
         typeof item === "string" ? item : item._id,
       ) ?? [],
@@ -135,6 +139,8 @@ export function PackageForm({ categories, menuItems, managerId, initial, onSucce
       minimumGuests: Number(values.minimumGuests),
       maximumGuests: Number(values.maximumGuests),
       estimatedPreparationTime: Number(values.estimatedPreparationTime),
+      preparationBufferMinutes: Number(values.preparationBufferMinutes),
+      cleanupBufferMinutes: Number(values.cleanupBufferMinutes),
       menuItems: values.menuItems,
       isFeatured: values.isFeatured,
       status: values.status,
@@ -280,6 +286,43 @@ export function PackageForm({ categories, menuItems, managerId, initial, onSucce
           </NativeSelect>
         </Field>
       </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field
+          label="Preparation buffer (minutes)"
+          htmlFor="p-prep-buffer"
+          error={errors.preparationBufferMinutes?.message}
+        >
+          <Input
+            id="p-prep-buffer"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            placeholder="60"
+            aria-invalid={!!errors.preparationBufferMinutes}
+            {...register("preparationBufferMinutes")}
+          />
+        </Field>
+
+        <Field
+          label="Cleanup buffer (minutes)"
+          htmlFor="p-cleanup-buffer"
+          error={errors.cleanupBufferMinutes?.message}
+        >
+          <Input
+            id="p-cleanup-buffer"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            placeholder="60"
+            aria-invalid={!!errors.cleanupBufferMinutes}
+            {...register("cleanupBufferMinutes")}
+          />
+        </Field>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Buffers keep the package blocked before and after each event, so back-to-back bookings only overlap when there is enough time to prepare and clean up.
+      </p>
 
       <MenuItemsMultiSelect
         items={menuItems}

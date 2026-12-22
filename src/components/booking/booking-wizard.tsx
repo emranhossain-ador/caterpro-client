@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { addDays, format } from "date-fns";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
-import { Check, CircleCheckBig, Loader2, Users } from "lucide-react";
+import { Check, CircleCheckBig, CircleX, Loader2, TriangleAlert, Users } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { EmptyState, Field } from "@/components/shared/common";
@@ -16,32 +16,56 @@ import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { useStore } from "@/hooks/use-store";
 import { EVENT_TYPES } from "@/lib/constants";
-import { ApiRequestError, createBooking, getCateringPackageBySlug, type BookingRecord, type CateringPackageDetails } from "@/lib/api";
-import { day, taka } from "@/lib/formatters";
+import { ApiRequestError, checkPackageAvailability, createBooking, getCateringPackageBySlug, getPackageReservedSlots, type BookingRecord, type CateringPackageDetails, type PackageReservedSlot } from "@/lib/api";
+import { day, taka, timeRange } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
 const STEPS = ["Package Review", "Event Information", "Contact Information", "Booking Summary", "Submit Request"];
+
+/** Minutes since midnight for a 24-hour "HH:MM" value (NaN when unparseable). */
+const toMinutes = (time: string) => {
+  const [hours, minutes] = time.split(":").map(Number);
+  return hours * 60 + minutes;
+};
+
 const makeSchema = (minimumGuests: number, maximumGuests: number, tomorrow: string) => z.object({
   eventType: z.string().trim().min(1, "Choose an event type"),
   eventDate: z.string().min(1, "Choose a date").refine((date) => date >= tomorrow, "Pick a future date"),
-  eventTime: z.string().min(1, "Choose an event time"),
+  eventTime: z.string().min(1, "Choose a start time"),
+  eventEndTime: z.string().min(1, "Choose an end time"),
   eventLocation: z.string().trim().min(5, "Enter the venue address").max(300, "Keep the address under 300 characters"),
   guestCount: z.coerce.number().int("Whole numbers only").min(minimumGuests, `Minimum ${minimumGuests} guests`).max(maximumGuests, `Maximum ${maximumGuests} guests`),
   contactName: z.string().trim().min(2, "Enter the contact name").max(120, "Keep the name under 120 characters"),
   contactPhone: z.string().trim().min(7, "Enter a contact number").max(40, "Keep the phone number under 40 characters"),
   specialInstructions: z.string().max(500, "Keep instructions under 500 characters"),
+}).refine((values) => {
+  if (!values.eventTime || !values.eventEndTime) return true;
+  const start = toMinutes(values.eventTime);
+  const end = toMinutes(values.eventEndTime);
+  return Number.isNaN(start) || Number.isNaN(end) || end > start;
+}, {
+  message: "End time must be after the start time",
+  path: ["eventEndTime"],
 });
 
 type Values = {
   eventType: string;
   eventDate: string;
   eventTime: string;
+  eventEndTime: string;
   eventLocation: string;
   guestCount: number;
   contactName: string;
   contactPhone: string;
   specialInstructions: string;
 };
+
+type AvailabilityState =
+  | { status: "idle" }
+  | { status: "checking" }
+  | { status: "available"; message: string }
+  | { status: "unavailable"; message: string }
+  | { status: "error"; message: string };
 
 function BookingSuccessDialog({ booking, onClose }: { booking: BookingRecord | null; onClose: () => void }) {
   return (
@@ -56,7 +80,7 @@ function BookingSuccessDialog({ booking, onClose }: { booking: BookingRecord | n
           <dl className="mt-5 grid grid-cols-1 gap-x-5 divide-y rounded-xl border px-4 text-sm sm:grid-cols-2 sm:divide-y-0">
             <div className="py-3"><dt className="text-xs text-muted-foreground">Package</dt><dd className="mt-0.5 font-medium">{booking.packageSnapshot.name}</dd></div>
             <div className="py-3"><dt className="text-xs text-muted-foreground">Status</dt><dd className="mt-0.5 font-medium">Pending manager response</dd></div>
-            <div className="border-t py-3"><dt className="text-xs text-muted-foreground">Event</dt><dd className="mt-0.5 font-medium">{booking.eventType} · {day(booking.eventDate)} at {booking.eventTime}</dd></div>
+            <div className="border-t py-3"><dt className="text-xs text-muted-foreground">Event</dt><dd className="mt-0.5 font-medium">{booking.eventType} · {day(booking.eventDate)} at {timeRange(booking.eventTime, booking.eventEndTime)}</dd></div>
             <div className="border-t py-3"><dt className="text-xs text-muted-foreground">Guests</dt><dd className="mt-0.5 font-medium">{booking.guestCount}</dd></div>
             <div className="border-t py-3 sm:col-span-2"><dt className="text-xs text-muted-foreground">Venue</dt><dd className="mt-0.5 font-medium">{booking.eventLocation}</dd></div>
             <div className="border-t py-3 sm:col-span-2"><dt className="text-xs text-muted-foreground">Contact</dt><dd className="mt-0.5 font-medium">{booking.contactInformation.name} · {booking.contactInformation.phone}</dd></div>
@@ -85,6 +109,7 @@ function BookingForm({ pkg, user }: { pkg: CateringPackageDetails; user: NonNull
       eventType: "",
       eventDate: "",
       eventTime: "",
+      eventEndTime: "",
       eventLocation: "",
       guestCount: pkg.minimumGuests,
       contactName: user.name,
@@ -97,6 +122,7 @@ function BookingForm({ pkg, user }: { pkg: CateringPackageDetails; user: NonNull
     eventType: watchedValues.eventType ?? "",
     eventDate: watchedValues.eventDate ?? "",
     eventTime: watchedValues.eventTime ?? "",
+    eventEndTime: watchedValues.eventEndTime ?? "",
     eventLocation: watchedValues.eventLocation ?? "",
     guestCount: watchedValues.guestCount ?? pkg.minimumGuests,
     contactName: watchedValues.contactName ?? user.name,
@@ -108,13 +134,84 @@ function BookingForm({ pkg, user }: { pkg: CateringPackageDetails; user: NonNull
   const images = pkg.images?.length ? pkg.images : [""];
   const menuItems = (pkg.menuItems ?? []).filter((item) => typeof item !== "string" && !!item.name);
 
+  // Re-check availability whenever the package, date or time slot changes. The
+  // backend repeats this check atomically when the booking is submitted, so this
+  // is only a fast, user-friendly preview.
+  const [availability, setAvailability] = useState<AvailabilityState>({ status: "idle" });
+  const [reservedSlots, setReservedSlots] = useState<PackageReservedSlot[]>([]);
+  const [scheduleState, setScheduleState] = useState<"idle" | "loading" | "loaded" | "error">("idle");
+  const { eventDate: watchedDate, eventTime: watchedStart, eventEndTime: watchedEnd } = values;
+  useEffect(() => {
+    if (!watchedDate) {
+      setReservedSlots([]);
+      setScheduleState("idle");
+      return;
+    }
+
+    let ignore = false;
+    setReservedSlots([]);
+    setScheduleState("loading");
+    const timer = window.setTimeout(async () => {
+      try {
+        const slots = await getPackageReservedSlots(pkg._id, watchedDate);
+        if (ignore) return;
+        setReservedSlots(slots);
+        setScheduleState("loaded");
+      } catch {
+        if (ignore) return;
+        setScheduleState("error");
+      }
+    }, 250);
+
+    return () => {
+      ignore = true;
+      window.clearTimeout(timer);
+    };
+  }, [pkg._id, watchedDate]);
+
+  useEffect(() => {
+    const start = watchedStart ? toMinutes(watchedStart) : Number.NaN;
+    const end = watchedEnd ? toMinutes(watchedEnd) : Number.NaN;
+    if (!watchedDate || Number.isNaN(start) || Number.isNaN(end) || end <= start) {
+      setAvailability({ status: "idle" });
+      return;
+    }
+
+    let ignore = false;
+    setAvailability({ status: "checking" });
+    const timer = window.setTimeout(async () => {
+      try {
+        const result = await checkPackageAvailability(pkg._id, watchedDate, watchedStart, watchedEnd);
+        if (ignore) return;
+        setAvailability(result.available
+          ? { status: "available", message: result.message }
+          : { status: "unavailable", message: result.message });
+      } catch (error) {
+        if (ignore) return;
+        setAvailability({
+          status: "error",
+          message: error instanceof ApiRequestError ? error.message : "Unable to check availability right now.",
+        });
+      }
+    }, 450);
+
+    return () => {
+      ignore = true;
+      window.clearTimeout(timer);
+    };
+  }, [pkg._id, watchedDate, watchedStart, watchedEnd]);
+
   async function next() {
     const fields: (keyof Values)[] = step === 1
-      ? ["eventType", "eventDate", "eventTime", "eventLocation", "guestCount"]
+      ? ["eventType", "eventDate", "eventTime", "eventEndTime", "eventLocation", "guestCount"]
       : step === 2
         ? ["contactName", "contactPhone", "specialInstructions"]
         : [];
-    if (!fields.length || (await trigger(fields))) setStep((current) => current + 1);
+    if (!fields.length || (await trigger(fields))) {
+      if (step === 1 && availability.status !== "available") return;
+      setFormError("");
+      setStep((current) => current + 1);
+    }
   }
 
   const submit = handleSubmit(async (formValues) => {
@@ -125,6 +222,7 @@ function BookingForm({ pkg, user }: { pkg: CateringPackageDetails; user: NonNull
         eventType: formValues.eventType,
         eventDate: formValues.eventDate,
         eventTime: formValues.eventTime,
+        eventEndTime: formValues.eventEndTime,
         guestCount: formValues.guestCount,
         eventLocation: formValues.eventLocation,
         contactInformation: {
@@ -134,12 +232,24 @@ function BookingForm({ pkg, user }: { pkg: CateringPackageDetails; user: NonNull
         },
         specialInstructions: formValues.specialInstructions || undefined,
       });
+      setReservedSlots((slots) => [...slots, {
+        eventTime: formValues.eventTime,
+        eventEndTime: formValues.eventEndTime,
+        bookingStatus: "PENDING" as const,
+      }].sort((a, b) => a.eventTime.localeCompare(b.eventTime)));
+      setScheduleState("loaded");
+      setAvailability({ status: "unavailable", message: "This package is already booked for the selected date and time. Please choose another date or time." });
       setConfirmation(booking);
       toast.success("Booking request sent", { description: `Request ${booking.bookingNumber} is pending manager response.` });
     } catch (error) {
       const message = error instanceof ApiRequestError
         ? error.message
         : "Unable to send your request. Please try again.";
+      if (error instanceof ApiRequestError && error.status === 409) {
+        // Someone reserved the slot after the preview check: show it as unavailable.
+        setAvailability({ status: "unavailable", message });
+        setStep(1);
+      }
       setFormError(message);
       toast.error("Booking request failed", { description: message });
     }
@@ -153,7 +263,7 @@ function BookingForm({ pkg, user }: { pkg: CateringPackageDetails; user: NonNull
   const rows: [string, string][] = [
     ["Event type", values.eventType],
     ["Event date", values.eventDate ? day(values.eventDate) : ""],
-    ["Event time", values.eventTime],
+    ["Event time", values.eventTime ? timeRange(values.eventTime, values.eventEndTime) : ""],
     ["Location", values.eventLocation],
     ["Guests", String(guestCount)],
     ["Contact", `${values.contactName} · ${values.contactPhone}`],
@@ -206,8 +316,35 @@ function BookingForm({ pkg, user }: { pkg: CateringPackageDetails; user: NonNull
                 <Field label="Event date" htmlFor="eventDate" error={errors.eventDate?.message}>
                   <Input type="date" min={tomorrow} {...invalid("eventDate")} {...register("eventDate")} />
                 </Field>
+                <div className="sm:col-span-2" aria-live="polite">
+                  {scheduleState === "loading" && (
+                    <p className="rounded-xl border bg-muted px-3.5 py-2.5 text-xs text-muted-foreground">Loading reserved times for this date…</p>
+                  )}
+                  {scheduleState === "loaded" && reservedSlots.length === 0 && (
+                    <p className="rounded-xl border border-primary/25 bg-primary/5 px-3.5 py-2.5 text-xs text-primary">No times are currently reserved for this package on this date.</p>
+                  )}
+                  {scheduleState === "loaded" && reservedSlots.length > 0 && (
+                    <div className="rounded-xl border border-danger/25 bg-danger/5 p-3">
+                      <p className="mb-2 text-xs font-semibold text-danger">Reserved times · unavailable</p>
+                      <ul className="flex flex-wrap gap-2">
+                        {reservedSlots.map((slot, index) => (
+                          <li key={`${slot.eventTime}-${slot.eventEndTime ?? "legacy"}-${index}`} aria-label={`Unavailable ${timeRange(slot.eventTime, slot.eventEndTime)}`} className="rounded-full border border-danger/25 bg-danger/10 px-3 py-1 text-xs text-danger">
+                            {timeRange(slot.eventTime, slot.eventEndTime)}
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="mt-2 text-[11px] text-muted-foreground">Choose a different time. Preparation and cleanup buffers are also checked.</p>
+                    </div>
+                  )}
+                  {scheduleState === "error" && (
+                    <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-600">Reserved times could not be loaded. Your selected time will still be checked before booking.</p>
+                  )}
+                </div>
                 <Field label="Event time" htmlFor="eventTime" error={errors.eventTime?.message}>
                   <Input type="time" {...invalid("eventTime")} {...register("eventTime")} />
+                </Field>
+                <Field label="Event end time" htmlFor="eventEndTime" error={errors.eventEndTime?.message}>
+                  <Input type="time" {...invalid("eventEndTime")} {...register("eventEndTime")} />
                 </Field>
                 <Field label="Guest count" htmlFor="guestCount" error={errors.guestCount?.message}>
                   <Input type="number" min={pkg.minimumGuests} max={pkg.maximumGuests} {...invalid("guestCount")} {...register("guestCount")} />
@@ -215,6 +352,34 @@ function BookingForm({ pkg, user }: { pkg: CateringPackageDetails; user: NonNull
                 <Field label="Event location" htmlFor="eventLocation" error={errors.eventLocation?.message} className="sm:col-span-2">
                   <Input placeholder="Venue, road, area" {...invalid("eventLocation")} {...register("eventLocation")} />
                 </Field>
+                <div className="sm:col-span-2" aria-live="polite">
+                  {availability.status === "checking" && (
+                    <p className="flex items-center gap-2 rounded-xl border bg-muted px-3.5 py-2.5 text-sm text-muted-foreground">
+                      <Loader2 className="size-4 animate-spin" /> Checking availability…
+                    </p>
+                  )}
+                  {availability.status === "available" && (
+                    <p className="flex items-start gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2.5 text-sm text-primary">
+                      <CircleCheckBig className="mt-0.5 size-4 shrink-0" />
+                      <span><strong>Package Available</strong><span className="block text-xs">{availability.message}</span></span>
+                    </p>
+                  )}
+                  {availability.status === "unavailable" && (
+                    <p className="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-sm text-danger">
+                      <CircleX className="mt-0.5 size-4 shrink-0" />
+                      <span><strong>Already Booked</strong><span className="block text-xs">{availability.message}</span></span>
+                    </p>
+                  )}
+                  {availability.status === "error" && (
+                    <p className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-sm text-amber-600">
+                      <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+                      <span><strong>Availability could not be checked</strong><span className="block text-xs">{availability.message}</span></span>
+                    </p>
+                  )}
+                  {availability.status === "idle" && (
+                    <p className="text-xs text-muted-foreground">Choose a date, start time and end time to check availability.</p>
+                  )}
+                </div>
               </div>
             )}
 
@@ -243,7 +408,7 @@ function BookingForm({ pkg, user }: { pkg: CateringPackageDetails; user: NonNull
 
             <div className="mt-7 flex justify-between gap-3">
               <Button type="button" variant="outline" disabled={step === 0 || isSubmitting} onClick={() => setStep((current) => current - 1)}>Back</Button>
-              <Button type="submit" disabled={isSubmitting}>
+              <Button type="submit" disabled={isSubmitting || (step >= 1 && availability.status !== "available")}>
                 {isSubmitting ? <><Loader2 className="animate-spin" /> Sending…</> : step === 4 ? "Submit request" : "Continue"}
               </Button>
             </div>

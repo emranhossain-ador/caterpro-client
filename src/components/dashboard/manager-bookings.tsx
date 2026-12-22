@@ -11,7 +11,7 @@ import { Card, Skeleton } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { NativeSelect } from "@/components/ui/input";
 import { ApiRequestError, getBookingsForCurrentUser, updateBookingStatus, type BookingRecord, type BookingStatus } from "@/lib/api";
-import { day, taka, titleCase } from "@/lib/formatters";
+import { day, taka, timeRange, titleCase } from "@/lib/formatters";
 import { paginate } from "./tables";
 
 type ManagerAction = { booking: BookingRecord; status: BookingStatus };
@@ -135,7 +135,7 @@ export function ManagerBookingsView() {
                       </div>
                       <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
                         <p className="flex items-center gap-2 text-muted-foreground"><CalendarDays className="size-4 shrink-0 text-gold-ink" />{booking.eventType} · {day(booking.eventDate)}</p>
-                        <p className="flex items-center gap-2 text-muted-foreground"><Clock3 className="size-4 shrink-0 text-gold-ink" />{booking.eventTime}</p>
+                        <p className="flex items-center gap-2 text-muted-foreground"><Clock3 className="size-4 shrink-0 text-gold-ink" />{timeRange(booking.eventTime, booking.eventEndTime)}</p>
                         <p className="flex items-center gap-2 text-muted-foreground"><Users className="size-4 shrink-0 text-gold-ink" />{booking.guestCount} guests</p>
                         <p className="flex min-w-0 items-center gap-2 text-muted-foreground"><MapPin className="size-4 shrink-0 text-gold-ink" /><span className="truncate">{booking.eventLocation}</span></p>
                       </div>

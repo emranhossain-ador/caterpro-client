@@ -27,6 +27,7 @@ export type CreateBookingInput = {
   eventType: string;
   eventDate: string;
   eventTime: string;
+  eventEndTime: string;
   guestCount: number;
   eventLocation: string;
   contactInformation: {
@@ -57,6 +58,7 @@ export type BookingRecord = {
   eventType: string;
   eventDate: string;
   eventTime: string;
+  eventEndTime?: string;
   guestCount: number;
   eventLocation: string;
   contactInformation: { name: string; phone: string; email?: string };

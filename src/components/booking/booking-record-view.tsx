@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardTitle, Skeleton } from "@/components/ui/card";
 import { useStore } from "@/hooks/use-store";
 import { ApiRequestError, getBookingById, type BookingRecord } from "@/lib/api";
-import { day, taka, titleCase } from "@/lib/formatters";
+import { day, taka, timeRange, titleCase } from "@/lib/formatters";
 import type { Booking, Role } from "@/types";
 import { Timeline } from "./booking-view";
 
@@ -118,7 +118,7 @@ export function BookingRecordView({ id }: { id: string }) {
   const menuItems = snapshot.menuItems ?? [];
   const facts: [string, React.ReactNode][] = [
     ["Event type", booking.eventType],
-    ["Date and time", `${day(booking.eventDate)} · ${booking.eventTime}`],
+    ["Date and time", `${day(booking.eventDate)} · ${timeRange(booking.eventTime, booking.eventEndTime)}`],
     ["Venue", booking.eventLocation],
     ["Guest count", booking.guestCount],
     ["Customer", booking.contactInformation.name],
@@ -243,7 +243,7 @@ export function BookingRecordView({ id }: { id: string }) {
             <CardTitle>Event at a glance</CardTitle>
             <ul className="space-y-3 text-sm">
               <li className="flex items-center gap-2 text-muted-foreground"><CalendarDays className="size-4 shrink-0 text-gold-ink" />{booking.eventType} · {day(booking.eventDate)}</li>
-              <li className="flex items-center gap-2 text-muted-foreground"><Clock3 className="size-4 shrink-0 text-gold-ink" />{booking.eventTime}</li>
+              <li className="flex items-center gap-2 text-muted-foreground"><Clock3 className="size-4 shrink-0 text-gold-ink" />{timeRange(booking.eventTime, booking.eventEndTime)}</li>
               <li className="flex items-center gap-2 text-muted-foreground"><Users className="size-4 shrink-0 text-gold-ink" />{booking.guestCount} guests</li>
               <li className="flex min-w-0 items-center gap-2 text-muted-foreground"><MapPin className="size-4 shrink-0 text-gold-ink" /><span className="min-w-0 break-words">{booking.eventLocation}</span></li>
             </ul>
