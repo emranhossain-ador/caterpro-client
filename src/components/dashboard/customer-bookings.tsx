@@ -11,7 +11,7 @@ import { Card, Skeleton } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { NativeSelect } from "@/components/ui/input";
 import { useStore } from "@/hooks/use-store";
-import { ApiRequestError, cancelBooking, getBookingsForCurrentUser, type BookingRecord, type BookingStatus } from "@/lib/api";
+import { ApiRequestError, cancelBooking, deleteBookingFromCustomerHistory, getBookingsForCurrentUser, type BookingRecord, type BookingStatus } from "@/lib/api";
 import { day, taka, titleCase } from "@/lib/formatters";
 import { paginate } from "./tables";
 
@@ -95,6 +95,7 @@ export function CustomerBookingsView() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [detailsBooking, setDetailsBooking] = useState<BookingRecord | null>(null);
   const [cancelBookingCandidate, setCancelBookingCandidate] = useState<BookingRecord | null>(null);
+  const [removeBookingCandidate, setRemoveBookingCandidate] = useState<BookingRecord | null>(null);
 
   const loadBookings = useCallback(async (silent = false) => {
     if (!userId) return;
@@ -136,6 +137,23 @@ export function CustomerBookingsView() {
       toast.success("Booking request cancelled", { description: cancelled.bookingNumber });
     } catch (requestError) {
       toast.error("Could not cancel booking", {
+        description: requestError instanceof ApiRequestError ? requestError.message : "Please try again.",
+      });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function confirmRemove() {
+    if (!removeBookingCandidate) return;
+    setBusyId(removeBookingCandidate._id);
+    try {
+      await deleteBookingFromCustomerHistory(removeBookingCandidate._id);
+      setBookings((current) => current.filter((booking) => booking._id !== removeBookingCandidate._id));
+      setRemoveBookingCandidate(null);
+      toast.success("Booking removed", { description: "This booking has been removed from your history." });
+    } catch (requestError) {
+      toast.error("Could not remove booking", {
         description: requestError instanceof ApiRequestError ? requestError.message : "Please try again.",
       });
     } finally {
@@ -210,6 +228,11 @@ export function CustomerBookingsView() {
                           {busyId === booking._id ? "Cancelling…" : "Cancel request"}
                         </Button>
                       )}
+                      {(booking.bookingStatus === "CANCELLED" || booking.bookingStatus === "REJECTED") && (
+                        <Button type="button" size="sm" variant="ghost" disabled={busyId === booking._id} onClick={() => setRemoveBookingCandidate(booking)}>
+                          {busyId === booking._id ? "Removing…" : "Remove"}
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </article>
@@ -228,6 +251,17 @@ export function CustomerBookingsView() {
             <div className="mt-5 flex justify-end gap-2">
               <Button type="button" variant="outline" disabled={!!busyId} onClick={() => setCancelBookingCandidate(null)}>Keep request</Button>
               <Button type="button" variant="destructive" disabled={!!busyId} onClick={() => void confirmCancel()}>{busyId ? "Cancelling…" : "Cancel booking"}</Button>
+            </div>
+          </DialogContent>
+        )}
+      </Dialog>
+      <Dialog open={!!removeBookingCandidate} onOpenChange={(open: boolean) => { if (!open && !busyId) setRemoveBookingCandidate(null); }}>
+        {removeBookingCandidate && (
+          <DialogContent title="Remove this booking?" description={`${removeBookingCandidate.bookingNumber} for ${removeBookingCandidate.packageSnapshot.name} will be removed from your bookings.`} className="max-w-md">
+            <p className="text-sm text-muted-foreground">This booking is {(removeBookingCandidate.bookingStatus === "REJECTED" ? "rejected" : "cancelled")}. Removing it hides it from your history. The caterer will still retain the request record.</p>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button type="button" variant="outline" disabled={!!busyId} onClick={() => setRemoveBookingCandidate(null)}>Keep it</Button>
+              <Button type="button" variant="destructive" disabled={!!busyId} onClick={() => void confirmRemove()}>{busyId ? "Removing…" : "Remove booking"}</Button>
             </div>
           </DialogContent>
         )}

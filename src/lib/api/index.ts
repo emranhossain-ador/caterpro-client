@@ -2,6 +2,7 @@ export { ApiRequestError, apiRequest, clearApiToken } from "./client";
 export {
   cancelBooking,
   createBooking,
+  deleteBookingFromCustomerHistory,
   getBookingById,
   getBookingsForCurrentUser,
   updateBookingStatus,

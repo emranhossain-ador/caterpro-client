@@ -53,6 +53,7 @@ export type BookingRecord = {
   bookingStatus: BookingStatus;
   paymentStatus: "PENDING" | "PAID" | "FAILED" | "REFUNDED";
   statusHistory: { status: BookingStatus; changedAt: string; note?: string }[];
+  hiddenFromCustomerAt?: string;
   createdAt?: string;
   updatedAt?: string;
 };
@@ -83,5 +84,11 @@ export function cancelBooking(id: string, note?: string) {
   return apiRequest<BookingRecord>(`/bookings/${encodeURIComponent(id)}/cancel`, {
     method: "POST",
     body: JSON.stringify({ ...(note ? { note } : {}) }),
+  });
+}
+
+export function deleteBookingFromCustomerHistory(id: string) {
+  return apiRequest<BookingRecord>(`/bookings/${encodeURIComponent(id)}`, {
+    method: "DELETE",
   });
 }

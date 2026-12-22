@@ -237,7 +237,7 @@ function BookingForm({ pkg, user }: { pkg: CateringPackageDetails; user: NonNull
               <div className="space-y-4">
                 <dl className="divide-y text-sm">{rows.map(([label, value]) => <div key={label} className="flex justify-between gap-4 py-2"><dt className="text-muted-foreground">{label}</dt><dd className="text-right break-words">{value}</dd></div>)}</dl>
                 {breakdown}
-                {step === 4 && <p className="text-sm">Sending this request does not confirm your date. The caterer will accept or reject it.</p>}
+                {step === 4 && <p className="text-sm px-2 py-2 bg-amber-500/10 border border-amber-500/40 rounded-xl text-amber-600">Sending this request does not confirm your date. The caterer will accept or reject it.</p>}
               </div>
             )}
 
