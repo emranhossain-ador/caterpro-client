@@ -13,7 +13,8 @@ import { useStore } from "@/hooks/use-store";
 import { revenue, statusCounts, upcoming } from "@/lib/analytics";
 import { taka } from "@/lib/formatters";
 import { isPublic } from "@/services/package.service";
-import { BookingManager, BookingTable, TransactionTable } from "./tables";
+import { CustomerBookingsView } from "./customer-bookings";
+import { BookingTable, TransactionTable } from "./tables";
 import { UpcomingList } from "./upcoming";
 
 /** Rendered inside DashboardShell, which guarantees a signed-in user. */
@@ -55,8 +56,7 @@ export function CustomerOverview() {
 }
 
 export function CustomerBookings() {
-  const { bookings } = useMine();
-  return <><PageHeader title="My bookings" description="Only pending requests can be cancelled." /><BookingManager audience="customer" bookings={bookings} /></>;
+  return <CustomerBookingsView />;
 }
 
 export function CustomerPayments() {

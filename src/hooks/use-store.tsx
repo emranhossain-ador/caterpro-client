@@ -162,7 +162,6 @@ function useStoreValue() {
   const savedPackagesUserRole = user?.role;
 
   useEffect(() => {
-    clearApiToken();
     if (!savedPackagesUserId || savedPackagesUserRole !== "customer" || !OBJECT_ID_PATTERN.test(savedPackagesUserId)) {
       setSavedPackages([]);
       setSavedPackagesLoading(false);
