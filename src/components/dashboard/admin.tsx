@@ -20,6 +20,7 @@ import { day, taka, titleCase } from "@/lib/formatters";
 import { uid } from "@/lib/utils";
 import { findAccount } from "@/services/user.service";
 import type { Role, User } from "@/types";
+import { AdminBookingsView } from "./admin-bookings";
 import { BookingManager, paginate, TransactionTable } from "./tables";
 
 export function AdminOverview() {
@@ -189,20 +190,7 @@ function RoleSelect({ user, onChange }: { user: User; onChange: (u: User, r: Rol
 }
 
 export function AdminBookings() {
-  const { bookings } = useStore();
-  const issues = bookings.filter((b) => b.issue);
-  return (
-    <div className="space-y-5">
-      <PageHeader title="All bookings" description="Filter across every caterer." />
-      {issues.length > 0 && (
-        <Card className="border-danger/40">
-          <CardTitle>Reported booking issues ({issues.length})</CardTitle>
-          <ul className="divide-y text-sm">{issues.map((b) => <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-2"><span><strong>{b.id}</strong> · {b.customerName}: {b.issue}</span><Button asChild size="sm" variant="outline"><Link href={`/booking/${b.id}`}>Review</Link></Button></li>)}</ul>
-        </Card>
-      )}
-      <BookingManager audience="admin" bookings={bookings} />
-    </div>
-  );
+  return <AdminBookingsView />;
 }
 
 export function AdminTransactions() {

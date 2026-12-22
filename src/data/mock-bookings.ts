@@ -15,7 +15,7 @@ const rows: Row[] = [
   ["BK-1009", "u-cus3", "conference-day", 90, "Corporate", "2026-11-06", "Agargaon ICT Tower", "completed", "paid", "2026-10-11"],
   ["BK-1010", "u-cus4", "family-table", 20, "Family Gathering", "2026-12-20", "Bashundhara R/A", "rejected", "unpaid", "2026-12-03"],
   ["BK-1011", "u-cus1", "sweet-milestone", 40, "Birthday", "2026-12-06", "Banani", "cancelled", "unpaid", "2026-11-18"],
-  ["BK-1012", "u-cus2", "garden-grill", 75, "Outdoor Event", "2026-08-21", "Purbachal resort", "completed", "refunded", "2026-08-01", "Customer reported that the grill station started 90 minutes late."],
+  ["BK-1012", "u-cus2", "garden-grill", 75, "Outdoor Event", "2026-08-21", "Purbachal resort", "completed", "unpaid", "2026-08-01", "Customer reported that the grill station started 90 minutes late."],
 ];
 
 export const BOOKINGS: Booking[] = rows.map(

@@ -45,8 +45,6 @@ function PaymentPanel({ booking, isOwner }: { booking: Booking; isOwner: boolean
       <CardTitle>Payment information</CardTitle>
       {booking.paymentStatus === "paid" ? (
         <p className="flex gap-2 rounded-xl bg-primary/10 p-3 text-sm text-primary"><CircleCheckBig className="size-5 shrink-0" />Payment of {taka(booking.total)} received.</p>
-      ) : booking.paymentStatus === "refunded" ? (
-        <p className="rounded-xl bg-muted p-3 text-sm">This payment was refunded.</p>
       ) : canPay(booking) ? (
         <>
           <p className="mb-3 text-sm">The event is completed. {taka(booking.total)} is now due.</p>

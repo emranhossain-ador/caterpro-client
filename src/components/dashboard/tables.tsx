@@ -74,7 +74,7 @@ export function BookingManager({ bookings, audience, initialStatus = "" }: { boo
           <option value="">All statuses</option>{BOOKING_STATUSES.map((s) => <option key={s} value={s}>{titleCase(s)}</option>)}
         </NativeSelect>
         <NativeSelect aria-label="Payment status" className="w-auto" value={f.payment} onChange={(e) => set({ payment: e.target.value })}>
-          <option value="">All payments</option><option value="unpaid">Unpaid</option><option value="paid">Paid</option><option value="refunded">Refunded</option>
+          <option value="">All payments</option><option value="unpaid">Unpaid</option><option value="paid">Paid</option>
         </NativeSelect>
         {audience === "admin" && (
           <>

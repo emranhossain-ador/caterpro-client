@@ -2,7 +2,7 @@ export type Role = "customer" | "manager" | "admin";
 export type FoodCategory = "Appetizer" | "Main Course" | "Dessert" | "Beverage";
 export type BookingStatus =
   | "pending" | "confirmed" | "preparation" | "in_progress" | "completed" | "rejected" | "cancelled";
-export type PaymentStatus = "unpaid" | "paid" | "refunded";
+export type PaymentStatus = "unpaid" | "paid";
 export type TransactionStatus = "successful" | "pending" | "failed" | "refunded";
 export type PaymentMethod = "SSLCommerz" | "Stripe";
 

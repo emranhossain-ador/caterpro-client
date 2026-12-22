@@ -12,7 +12,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { NativeSelect } from "@/components/ui/input";
 import { useStore } from "@/hooks/use-store";
 import { ApiRequestError, cancelBooking, deleteBookingFromCustomerHistory, getBookingsForCurrentUser, type BookingRecord, type BookingStatus } from "@/lib/api";
-import { day, taka, titleCase } from "@/lib/formatters";
+import { day, taka } from "@/lib/formatters";
 import { paginate } from "./tables";
 
 const STATUS_OPTIONS: { value: BookingStatus | ""; label: string }[] = [
@@ -26,62 +26,6 @@ const STATUS_OPTIONS: { value: BookingStatus | ""; label: string }[] = [
   { value: "CANCELLED", label: "Cancelled" },
 ];
 
-function BookingDetailsDialog({ booking, onClose }: { booking: BookingRecord | null; onClose: () => void }) {
-  return (
-    <Dialog open={!!booking} onOpenChange={(open: boolean) => { if (!open) onClose(); }}>
-      {booking && (
-        <DialogContent title={booking.packageSnapshot.name} description={`Booking ${booking.bookingNumber}`} className="max-w-2xl">
-          <div className="relative mb-4 aspect-[16/7] overflow-hidden rounded-xl">
-            <SafeImage src={booking.packageSnapshot.images[0] ?? ""} alt={booking.packageSnapshot.name} />
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={booking.bookingStatus.toLowerCase()} />
-            <StatusBadge status={booking.paymentStatus.toLowerCase()} />
-          </div>
-          <dl className="mt-4 grid grid-cols-1 gap-x-6 divide-y text-sm sm:grid-cols-2 sm:divide-y-0">
-            <div className="py-2.5"><dt className="text-xs text-muted-foreground">Event</dt><dd className="mt-0.5 font-medium">{booking.eventType}</dd></div>
-            <div className="py-2.5"><dt className="text-xs text-muted-foreground">Date and time</dt><dd className="mt-0.5 font-medium">{day(booking.eventDate)} · {booking.eventTime}</dd></div>
-            <div className="border-t py-2.5"><dt className="text-xs text-muted-foreground">Venue</dt><dd className="mt-0.5 font-medium">{booking.eventLocation}</dd></div>
-            <div className="border-t py-2.5"><dt className="text-xs text-muted-foreground">Guest count</dt><dd className="mt-0.5 font-medium">{booking.guestCount}</dd></div>
-            <div className="border-t py-2.5"><dt className="text-xs text-muted-foreground">Contact</dt><dd className="mt-0.5 font-medium">{booking.contactInformation.name} · {booking.contactInformation.phone}</dd></div>
-            <div className="border-t py-2.5"><dt className="text-xs text-muted-foreground">Package price</dt><dd className="mt-0.5 font-medium">{taka(booking.pricePerPerson)} per person</dd></div>
-            <div className="border-t py-2.5"><dt className="text-xs text-muted-foreground">Estimated total</dt><dd className="mt-0.5 font-semibold">{taka(booking.totalAmount)}</dd></div>
-            <div className="border-t py-2.5"><dt className="text-xs text-muted-foreground">Reference</dt><dd className="mt-0.5 font-medium">{booking.bookingNumber}</dd></div>
-          </dl>
-          <div className="mt-4 rounded-xl border p-4">
-            <h3 className="text-sm font-semibold">Package menu snapshot</h3>
-            {booking.packageSnapshot.description && <p className="mt-1 text-sm text-muted-foreground">{booking.packageSnapshot.description}</p>}
-            {booking.packageSnapshot.menuItems.length ? (
-              <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {booking.packageSnapshot.menuItems.map((item, index) => (
-                  <li key={`${item.name}-${index}`} className="flex items-center gap-2.5 text-sm">
-                    <span className="relative size-10 shrink-0 overflow-hidden rounded-lg bg-muted"><SafeImage src={item.image ?? ""} alt="" sizes="40px" /></span>
-                    <span className="min-w-0"><span className="block truncate font-medium">{item.name}</span><span className="text-xs text-muted-foreground">{titleCase(item.category.toLowerCase())}</span></span>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="mt-2 text-sm text-muted-foreground">No menu items were recorded.</p>}
-          </div>
-          {booking.specialInstructions && <div className="mt-4 rounded-xl bg-muted p-4"><h3 className="text-sm font-semibold">Special instructions</h3><p className="mt-1 text-sm text-muted-foreground">{booking.specialInstructions}</p></div>}
-          {!!booking.statusHistory.length && (
-            <div className="mt-4">
-              <h3 className="text-sm font-semibold">Request history</h3>
-              <ol className="mt-2 space-y-2">
-                {booking.statusHistory.map((item, index) => (
-                  <li key={`${item.status}-${item.changedAt}-${index}`} className="flex items-start justify-between gap-3 text-sm">
-                    <span className="font-medium">{titleCase(item.status.toLowerCase())}{item.note ? <span className="ml-2 font-normal text-muted-foreground">{item.note}</span> : null}</span>
-                    <time className="shrink-0 text-xs text-muted-foreground">{day(item.changedAt)}</time>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
-        </DialogContent>
-      )}
-    </Dialog>
-  );
-}
-
 export function CustomerBookingsView() {
   const { user } = useStore();
   const userId = user?.id;
@@ -93,7 +37,6 @@ export function CustomerBookingsView() {
   const [status, setStatus] = useState<BookingStatus | "">("");
   const [page, setPage] = useState(1);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [detailsBooking, setDetailsBooking] = useState<BookingRecord | null>(null);
   const [cancelBookingCandidate, setCancelBookingCandidate] = useState<BookingRecord | null>(null);
   const [removeBookingCandidate, setRemoveBookingCandidate] = useState<BookingRecord | null>(null);
 
@@ -222,7 +165,7 @@ export function CustomerBookingsView() {
                       <p className="flex min-w-0 items-center gap-2 text-muted-foreground"><MapPin className="size-4 shrink-0 text-gold-ink" /><span className="truncate">{booking.eventLocation}</span></p>
                     </div>
                     <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
-                      <Button type="button" size="sm" variant="outline" onClick={() => setDetailsBooking(booking)}>Booking details</Button>
+                      <Button asChild size="sm" variant="outline"><Link href={`/booking/${booking._id}`}>View details</Link></Button>
                       {booking.bookingStatus === "PENDING" && (
                         <Button type="button" size="sm" variant="destructive" disabled={busyId === booking._id} onClick={() => setCancelBookingCandidate(booking)}>
                           {busyId === booking._id ? "Cancelling…" : "Cancel request"}
@@ -243,7 +186,6 @@ export function CustomerBookingsView() {
         )}
       </Card>
 
-      <BookingDetailsDialog booking={detailsBooking} onClose={() => setDetailsBooking(null)} />
       <Dialog open={!!cancelBookingCandidate} onOpenChange={(open: boolean) => { if (!open && !busyId) setCancelBookingCandidate(null); }}>
         {cancelBookingCandidate && (
           <DialogContent title="Cancel this booking request?" description={`${cancelBookingCandidate.bookingNumber} for ${cancelBookingCandidate.packageSnapshot.name} will be cancelled.`} className="max-w-md">

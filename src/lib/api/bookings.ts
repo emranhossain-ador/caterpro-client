@@ -9,6 +9,19 @@ export type BookingStatus =
   | "REJECTED"
   | "CANCELLED";
 
+export type BookingPaymentStatus = "UNPAID" | "PAID";
+export type BookingIssueStatus = "OPEN" | "RESOLVED" | "DISMISSED";
+
+export type AdminBookingFilters = {
+  customerSearch?: string;
+  managerId?: string;
+  eventDate?: string;
+  paymentStatus?: BookingPaymentStatus | "";
+  bookingStatus?: BookingStatus | "";
+  issueStatus?: BookingIssueStatus | "";
+  fraudulent?: boolean;
+};
+
 export type CreateBookingInput = {
   packageId: string;
   eventType: string;
@@ -51,8 +64,22 @@ export type BookingRecord = {
   pricePerPerson: number;
   totalAmount: number;
   bookingStatus: BookingStatus;
-  paymentStatus: "PENDING" | "PAID" | "FAILED" | "REFUNDED";
+  paymentStatus: BookingPaymentStatus;
   statusHistory: { status: BookingStatus; changedAt: string; note?: string }[];
+  reportedIssue?: {
+    description: string;
+    reportedBy: string;
+    reportedAt: string;
+    status: BookingIssueStatus;
+    handledBy?: string;
+    handledAt?: string;
+    handlingNote?: string;
+  };
+  isFlaggedFraudulent?: boolean;
+  fraudReason?: string;
+  fraudMarkedBy?: string;
+  fraudMarkedAt?: string;
+  adminNote?: string;
   hiddenFromCustomerAt?: string;
   createdAt?: string;
   updatedAt?: string;
@@ -67,6 +94,15 @@ export function createBooking(input: CreateBookingInput) {
 
 export function getBookingsForCurrentUser() {
   return apiRequest<BookingRecord[]>("/bookings");
+}
+
+export function getAdminBookings(filters: AdminBookingFilters = {}) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined && value !== "") query.set(key, String(value));
+  }
+  const suffix = query.toString();
+  return apiRequest<BookingRecord[]>(`/bookings${suffix ? `?${suffix}` : ""}`);
 }
 
 export function getBookingById(id: string) {
@@ -84,6 +120,30 @@ export function cancelBooking(id: string, note?: string) {
   return apiRequest<BookingRecord>(`/bookings/${encodeURIComponent(id)}/cancel`, {
     method: "POST",
     body: JSON.stringify({ ...(note ? { note } : {}) }),
+  });
+}
+
+export function reportBookingIssue(id: string, description: string) {
+  return apiRequest<BookingRecord>(`/bookings/${encodeURIComponent(id)}/report-issue`, {
+    method: "POST",
+    body: JSON.stringify({ description }),
+  });
+}
+
+export function handleBookingIssue(id: string, status: Exclude<BookingIssueStatus, "OPEN">, handlingNote?: string) {
+  return apiRequest<BookingRecord>(`/bookings/${encodeURIComponent(id)}/issue`, {
+    method: "PATCH",
+    body: JSON.stringify({ status, ...(handlingNote ? { handlingNote } : {}) }),
+  });
+}
+
+export function reviewBookingAsAdmin(
+  id: string,
+  input: { isFlaggedFraudulent: boolean; fraudReason?: string; adminNote?: string; cancelBooking?: boolean },
+) {
+  return apiRequest<BookingRecord>(`/bookings/${encodeURIComponent(id)}/admin-review`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
   });
 }
 

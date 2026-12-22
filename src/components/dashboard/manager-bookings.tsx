@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { CalendarDays, Clock3, MapPin, RefreshCw, Users } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState, PageHeader, Pagination, SearchInput, StatusBadge } from "@/components/shared/common";
@@ -33,62 +34,6 @@ function nextManagerAction(status: BookingStatus): BookingStatus | null {
   return null;
 }
 
-function ManagerBookingDetails({ booking, onClose }: { booking: BookingRecord | null; onClose: () => void }) {
-  return (
-    <Dialog open={!!booking} onOpenChange={(open: boolean) => { if (!open) onClose(); }}>
-      {booking && (
-        <DialogContent title={booking.packageSnapshot.name} description={`Booking request ${booking.bookingNumber}`} className="max-w-2xl">
-          <div className="relative mb-4 aspect-[16/7] overflow-hidden rounded-xl">
-            <SafeImage src={booking.packageSnapshot.images?.[0] ?? ""} alt={booking.packageSnapshot.name} />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <StatusBadge status={booking.bookingStatus.toLowerCase()} />
-            <StatusBadge status={booking.paymentStatus.toLowerCase()} />
-          </div>
-          <dl className="mt-4 grid grid-cols-1 gap-x-6 divide-y text-sm sm:grid-cols-2 sm:divide-y-0">
-            <div className="py-2.5"><dt className="text-xs text-muted-foreground">Customer</dt><dd className="mt-0.5 font-medium">{booking.contactInformation.name}</dd></div>
-            <div className="py-2.5"><dt className="text-xs text-muted-foreground">Contact</dt><dd className="mt-0.5 font-medium">{booking.contactInformation.phone}{booking.contactInformation.email ? ` · ${booking.contactInformation.email}` : ""}</dd></div>
-            <div className="border-t py-2.5"><dt className="text-xs text-muted-foreground">Event type</dt><dd className="mt-0.5 font-medium">{booking.eventType}</dd></div>
-            <div className="border-t py-2.5"><dt className="text-xs text-muted-foreground">Date and time</dt><dd className="mt-0.5 font-medium">{day(booking.eventDate)} · {booking.eventTime}</dd></div>
-            <div className="border-t py-2.5"><dt className="text-xs text-muted-foreground">Venue</dt><dd className="mt-0.5 font-medium">{booking.eventLocation}</dd></div>
-            <div className="border-t py-2.5"><dt className="text-xs text-muted-foreground">Guest count</dt><dd className="mt-0.5 font-medium">{booking.guestCount}</dd></div>
-            <div className="border-t py-2.5"><dt className="text-xs text-muted-foreground">Fixed package price</dt><dd className="mt-0.5 font-medium">{taka(booking.pricePerPerson)} per person</dd></div>
-            <div className="border-t py-2.5"><dt className="text-xs text-muted-foreground">Total amount</dt><dd className="mt-0.5 font-semibold">{taka(booking.totalAmount)}</dd></div>
-          </dl>
-          <div className="mt-4 rounded-xl border p-4">
-            <h3 className="text-sm font-semibold">Included package menu</h3>
-            {booking.packageSnapshot.description && <p className="mt-1 text-sm text-muted-foreground">{booking.packageSnapshot.description}</p>}
-            {booking.packageSnapshot.menuItems?.length ? (
-              <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {booking.packageSnapshot.menuItems.map((item, index) => (
-                  <li key={`${item.name}-${index}`} className="flex items-center gap-2.5 text-sm">
-                    <span className="relative size-10 shrink-0 overflow-hidden rounded-lg bg-muted"><SafeImage src={item.image ?? ""} alt="" sizes="40px" /></span>
-                    <span className="min-w-0"><span className="block truncate font-medium">{item.name}</span><span className="text-xs text-muted-foreground">{titleCase(item.category.toLowerCase())}</span></span>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="mt-2 text-sm text-muted-foreground">No menu items were saved in this booking snapshot.</p>}
-          </div>
-          {booking.specialInstructions && <div className="mt-4 rounded-xl bg-muted p-4"><h3 className="text-sm font-semibold">Customer instructions</h3><p className="mt-1 text-sm text-muted-foreground">{booking.specialInstructions}</p></div>}
-          {!!booking.statusHistory?.length && (
-            <div className="mt-4">
-              <h3 className="text-sm font-semibold">Request history</h3>
-              <ol className="mt-2 space-y-2">
-                {booking.statusHistory.map((item, index) => (
-                  <li key={`${item.status}-${item.changedAt}-${index}`} className="flex items-start justify-between gap-3 text-sm">
-                    <span className="font-medium">{titleCase(item.status.toLowerCase())}{item.note ? <span className="ml-2 font-normal text-muted-foreground">{item.note}</span> : null}</span>
-                    <time className="shrink-0 text-xs text-muted-foreground">{day(item.changedAt)}</time>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
-        </DialogContent>
-      )}
-    </Dialog>
-  );
-}
-
 export function ManagerBookingsView() {
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -98,7 +43,6 @@ export function ManagerBookingsView() {
   const [status, setStatus] = useState<BookingStatus | "">("PENDING");
   const [page, setPage] = useState(1);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [detailsBooking, setDetailsBooking] = useState<BookingRecord | null>(null);
   const [action, setAction] = useState<ManagerAction | null>(null);
 
   const loadBookings = useCallback(async (silent = false) => {
@@ -196,7 +140,7 @@ export function ManagerBookingsView() {
                         <p className="flex min-w-0 items-center gap-2 text-muted-foreground"><MapPin className="size-4 shrink-0 text-gold-ink" /><span className="truncate">{booking.eventLocation}</span></p>
                       </div>
                       <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
-                        <Button type="button" size="sm" variant="outline" onClick={() => setDetailsBooking(booking)}>View complete details</Button>
+                        <Button asChild size="sm" variant="outline"><Link href={`/booking/${booking._id}`}>View details</Link></Button>
                         {booking.bookingStatus === "PENDING" && <>
                           <Button type="button" size="sm" variant="outline" disabled={busyId === booking._id} onClick={() => setAction({ booking, status: "REJECTED" })}>Reject</Button>
                           <Button type="button" size="sm" disabled={busyId === booking._id} onClick={() => setAction({ booking, status: "CONFIRMED" })}>Accept</Button>
@@ -213,7 +157,6 @@ export function ManagerBookingsView() {
         )}
       </Card>
 
-      <ManagerBookingDetails booking={detailsBooking} onClose={() => setDetailsBooking(null)} />
       <Dialog open={!!action} onOpenChange={(open: boolean) => { if (!open && !busyId) setAction(null); }}>
         {action && (
           <DialogContent

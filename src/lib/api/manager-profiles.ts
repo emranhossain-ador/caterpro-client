@@ -34,6 +34,10 @@ export function createManagerProfile(input: CreateManagerProfileInput) {
   });
 }
 
+export function getAllManagerProfiles() {
+  return apiRequest<ManagerProfile[]>("/manager-profiles");
+}
+
 export function getManagerProfileById(id: string) {
   return apiRequest<ManagerProfile>(`/manager-profiles/${id}`);
 }
