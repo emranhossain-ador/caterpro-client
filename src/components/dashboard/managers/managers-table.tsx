@@ -5,7 +5,9 @@ import { Table } from "@/components/ui/card";
 import { Switch } from "@/components/ui/controls";
 import { day } from "@/lib/formatters";
 import type { ManagerProfile } from "@/lib/api";
+import type { Role } from "@/types";
 import { ManagerDetailsDialog } from "./manager-details-dialog";
+import { ManagerRoleSelect } from "./manager-role-select";
 import type { ManagerRecord } from "./types";
 
 interface ManagersTableProps {
@@ -14,9 +16,10 @@ interface ManagersTableProps {
   profiles: Record<string, ManagerProfile>;
   busyId: string | null;
   onToggleActive: (manager: ManagerRecord) => void;
+  onChangeRole: (manager: ManagerRecord, nextRole: Role) => Promise<void>;
 }
 
-export function ManagersTable({ managers, profiles, busyId, onToggleActive }: ManagersTableProps) {
+export function ManagersTable({ managers, profiles, busyId, onToggleActive, onChangeRole }: ManagersTableProps) {
   if (!managers.length) {
     return (
       <EmptyState
@@ -36,6 +39,7 @@ export function ManagersTable({ managers, profiles, busyId, onToggleActive }: Ma
           <th>Joined</th>
           <th>Status</th>
           <th>Active</th>
+          <th>Role</th>
           <th>Details</th>
         </tr>
       </thead>
@@ -91,6 +95,13 @@ export function ManagersTable({ managers, profiles, busyId, onToggleActive }: Ma
                     />
                   }
                   onConfirm={() => onToggleActive(manager)}
+                />
+              </td>
+              <td>
+                <ManagerRoleSelect
+                  manager={manager}
+                  disabled={busyId === manager.id}
+                  onChangeRole={onChangeRole}
                 />
               </td>
               <td>

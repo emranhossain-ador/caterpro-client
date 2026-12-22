@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader, Pagination, SearchInput } from "@/components/shared/common";
+import { titleCase } from "@/lib/formatters";
+import type { Role } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Card, Skeleton } from "@/components/ui/card";
 import { authClient } from "@/lib/auth-client";
@@ -136,6 +138,34 @@ export function ManagersView() {
     }
   }
 
+  async function handleChangeRole(manager: ManagerRecord, nextRole: Role) {
+    setBusyId(manager.id);
+    try {
+      const { error: roleError } = await authClient.admin.setRole({
+        userId: manager.id,
+        role: nextRole,
+      });
+
+      if (roleError) {
+        toast.error("Role update failed", {
+          description: roleError.message || "Could not update manager role.",
+        });
+        return;
+      }
+
+      setManagers((current) => current.filter((item) => item.id !== manager.id));
+      toast.success("Role updated", {
+        description: `${manager.name} is now ${titleCase(nextRole)}.`,
+      });
+    } catch {
+      toast.error("Role update failed", {
+        description: "Unable to reach the server. Please try again.",
+      });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   function handleCreated(manager: ManagerRecord) {
     setManagers((prev) => [manager, ...prev.filter((item) => item.id !== manager.id)]);
     setPage(1);
@@ -196,6 +226,7 @@ export function ManagersView() {
               profiles={profiles}
               busyId={busyId}
               onToggleActive={(m) => void handleToggleActive(m)}
+              onChangeRole={handleChangeRole}
             />
             <Pagination page={view.page} pages={view.pages} onPage={setPage} />
           </>
