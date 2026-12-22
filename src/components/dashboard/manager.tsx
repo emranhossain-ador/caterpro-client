@@ -15,7 +15,8 @@ import { monthlyRevenue, revenue, statusCounts, upcoming } from "@/lib/analytics
 import { EVENT_FLOW } from "@/lib/constants";
 import { day, taka, titleCase } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
-import { BookingManager, BookingTable, TransactionTable } from "./tables";
+import { ManagerBookingsView } from "./manager-bookings";
+import { BookingTable, TransactionTable } from "./tables";
 import { UpcomingList } from "./upcoming";
 
 function useMine() {
@@ -64,8 +65,7 @@ export function ManagerOverview() {
 }
 
 export function ManagerBookings() {
-  const { bookings } = useMine();
-  return <><PageHeader title="Booking requests" description="Accept or reject. The package price is fixed and cannot be changed per booking." /><BookingManager audience="manager" bookings={bookings} /></>;
+  return <ManagerBookingsView />;
 }
 
 export function ManagerEvents() {
