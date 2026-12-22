@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Pencil, Trash2 } from "lucide-react";
+import { Eye, Pencil, Trash2 } from "lucide-react";
 import { ConfirmDialog, StatusBadge } from "@/components/shared/common";
 import { SafeImage } from "@/components/shared/safe-image";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import type { CateringPackage, Category, PackageStatus } from "@/lib/api";
 const STATUSES: PackageStatus[] = ["DRAFT", "PUBLISHED", "ARCHIVED"];
 
 interface PackagesTableProps {
+  mode?: "manager" | "admin";
   packages: CateringPackage[];
   categories: Category[];
   /** Id of the package whose request is in flight (disables its controls). */
@@ -24,6 +25,7 @@ interface PackagesTableProps {
 }
 
 export function PackagesTable({
+  mode = "manager",
   packages,
   categories,
   busyId,
@@ -102,7 +104,17 @@ export function PackagesTable({
                 <div className="flex">
                   <Button asChild size="icon" variant="ghost">
                     <Link
-                      href={`/dashboard/manager/packages/${pkg._id}/edit`}
+                      href={`/packages/${pkg.slug}`}
+                      aria-label={`View ${pkg.name}`}
+                    >
+                      <Eye />
+                    </Link>
+                  </Button>
+                  <Button asChild size="icon" variant="ghost">
+                    <Link
+                      href={mode === "admin"
+                        ? `/dashboard/admin/packages/${pkg._id}/edit`
+                        : `/dashboard/manager/packages/${pkg._id}/edit`}
                       aria-label={`Edit ${pkg.name}`}
                     >
                       <Pencil />

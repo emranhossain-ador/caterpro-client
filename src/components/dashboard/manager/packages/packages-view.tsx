@@ -30,8 +30,11 @@ function message(err: unknown) {
     : "Unable to reach the API. Please try again.";
 }
 
-/** Manager package list: loads the API data and owns every mutation. */
-export function PackagesView() {
+type PackagesViewMode = "manager" | "admin";
+
+/** Shared package list used by managers (own packages) and admins (all packages). */
+export function PackagesView({ mode = "manager" }: { mode?: PackagesViewMode }) {
+  const isAdmin = mode === "admin";
   const profileState = useManagerProfile();
   const [packages, setPackages] = useState<CateringPackage[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -71,15 +74,15 @@ export function PackagesView() {
     void load(false);
   }, [load]);
 
-  /** The API stores packages against the manager *profile* id, so filter once it has loaded. */
-  const mine = useMemo(
-    () => (profileId ? packages.filter((pkg) => pkg.managerId === profileId) : []),
-    [packages, profileId],
+  /** Managers only see their own packages; admins receive every package from the same API. */
+  const visiblePackages = useMemo(
+    () => (isAdmin ? packages : profileId ? packages.filter((pkg) => pkg.managerId === profileId) : []),
+    [isAdmin, packages, profileId],
   );
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
-    return mine.filter(
+    return visiblePackages.filter(
       (pkg) =>
         (!term ||
           `${pkg.name} ${pkg.slug} ${pkg.description ?? ""}`
@@ -88,7 +91,7 @@ export function PackagesView() {
         (!categoryId || pkg.categoryId === categoryId) &&
         (!status || (pkg.status ?? "DRAFT") === status),
     );
-  }, [mine, search, categoryId, status]);
+  }, [visiblePackages, search, categoryId, status]);
 
   const view = paginate(filtered, page);
 
@@ -142,13 +145,15 @@ export function PackagesView() {
   );
 
   const combinedError =
-    error || (profileState.status === "error" ? profileState.message : "");
+    error || (!isAdmin && profileState.status === "error" ? profileState.message : "");
 
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Your packages"
-        description="Create, update and remove catering packages through the CaterPro API."
+        title={isAdmin ? "All packages" : "Your packages"}
+        description={isAdmin
+          ? "View, update, change status and remove catering packages through the CaterPro API. Admins cannot create packages."
+          : "Create, update and remove catering packages through the CaterPro API."}
         action={
           <div className="flex flex-wrap gap-2">
             <Button
@@ -159,7 +164,7 @@ export function PackagesView() {
               <RefreshCw className={refreshing ? "animate-spin" : ""} />
               Refresh
             </Button>
-            {createButton}
+            {!isAdmin && createButton}
           </div>
         }
       />
@@ -173,7 +178,7 @@ export function PackagesView() {
         </p>
       )}
 
-      {profileState.status === "missing" ? (
+      {!isAdmin && profileState.status === "missing" ? (
         <EmptyState
           title="Business profile required"
           text="Packages are stored against your manager profile. Create the profile first, then packages will work here."
@@ -183,18 +188,20 @@ export function PackagesView() {
             </Button>
           }
         />
-      ) : loading || profileState.status === "loading" ? (
+      ) : loading || (!isAdmin && profileState.status === "loading") ? (
         <Card className="min-w-0 space-y-3" aria-busy="true">
           <Skeleton className="h-10 w-full max-w-md" />
           <Skeleton className="h-12" />
           <Skeleton className="h-12" />
           <Skeleton className="h-12" />
         </Card>
-      ) : !mine.length ? (
+      ) : !visiblePackages.length ? (
         <EmptyState
-          title="No packages yet"
-          text="Create your first catering package to list menus and take bookings."
-          action={createButton}
+          title={isAdmin ? "No packages yet" : "No packages yet"}
+          text={isAdmin
+            ? "Catering packages created by managers will appear here."
+            : "Create your first catering package to list menus and take bookings."}
+          action={isAdmin ? undefined : createButton}
         />
       ) : (
         <Card className="min-w-0">
@@ -226,6 +233,7 @@ export function PackagesView() {
             />
           ) : (
             <PackagesTable
+              mode={mode}
               packages={view.rows}
               categories={categories}
               busyId={busyId}

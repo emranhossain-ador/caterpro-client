@@ -18,10 +18,12 @@ import {
 } from "@/lib/api";
 import { PackageForm } from "./package-form";
 
-const BACK = "/dashboard/manager/packages";
+type PackageEditorMode = "manager" | "admin";
 
-/** Create / edit page shell: loads the profile, categories and (when editing) the package. */
-export function PackageEditor({ packageId }: { packageId?: string }) {
+/** Shared create/edit shell. Managers create; admins can only edit an existing package. */
+export function PackageEditor({ packageId, mode = "manager" }: { packageId?: string; mode?: PackageEditorMode }) {
+  const isAdmin = mode === "admin";
+  const BACK = isAdmin ? "/dashboard/admin/packages" : "/dashboard/manager/packages";
   const router = useRouter();
   const profileState = useManagerProfile();
   const managerProfileId = profileState.status === "ready" ? profileState.profile._id : undefined;
@@ -38,11 +40,12 @@ export function PackageEditor({ packageId }: { packageId?: string }) {
     setNotFound(false);
 
     try {
-      const [categoryList, pkg, items] = await Promise.all([
+      const [categoryList, pkg] = await Promise.all([
         getCategories(),
         packageId ? getCateringPackageById(packageId) : Promise.resolve(null),
-        managerProfileId ? getMenuItems(managerProfileId) : Promise.resolve([]),
       ]);
+      const managerForMenuItems = isAdmin ? pkg?.managerId : managerProfileId;
+      const items = managerForMenuItems ? await getMenuItems(managerForMenuItems) : [];
 
       const activeCategory = categoryList.filter((category) => category.isActive);
 
@@ -62,15 +65,15 @@ export function PackageEditor({ packageId }: { packageId?: string }) {
     } finally {
       setLoading(false);
     }
-  }, [managerProfileId, packageId]);
+  }, [isAdmin, managerProfileId, packageId]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  const profileError = profileState.status === "error" ? profileState.message : "";
+  const profileError = !isAdmin && profileState.status === "error" ? profileState.message : "";
 
-  if (loading || profileState.status === "loading") {
+  if (loading || (!isAdmin && profileState.status === "loading")) {
     return (
       <div className="space-y-5" aria-busy="true">
         <PageHeader title={packageId ? "Edit package" : "Create package"} />
@@ -101,7 +104,7 @@ export function PackageEditor({ packageId }: { packageId?: string }) {
     );
   }
 
-  if (profileState.status === "missing") {
+  if (!isAdmin && profileState.status === "missing") {
     return (
       <div className="space-y-5">
         <PageHeader title="Create package" />
@@ -135,8 +138,32 @@ export function PackageEditor({ packageId }: { packageId?: string }) {
     );
   }
 
-  // profileState is "ready" past this point (the branches above cover loading/error/missing).
-  if (profileState.status !== "ready") return null;
+  if (isAdmin && !packageId) {
+    return (
+      <div className="space-y-5">
+        <PageHeader title="Create package" />
+        <EmptyState
+          title="Admins cannot create packages"
+          text="Only catering managers can create new packages. Admins can view, update, change status, and delete existing packages."
+          action={
+            <Button asChild variant="outline">
+              <Link href={BACK}>Back to packages</Link>
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
+
+  // Managers need a ready profile past this point; admins use the package's manager.
+  if (!isAdmin && profileState.status !== "ready") return null;
+  if (isAdmin && !initial) return null;
+
+  const managerId = isAdmin
+    ? initial?.managerId ?? ""
+    : profileState.status === "ready"
+      ? profileState.profile._id
+      : "";
 
   return (
     <div className="space-y-5">
@@ -155,7 +182,7 @@ export function PackageEditor({ packageId }: { packageId?: string }) {
           key={packageId ?? "new"}
           categories={categories}
           menuItems={menuItems}
-          managerId={profileState.profile._id}
+          managerId={managerId}
           initial={initial ?? undefined}
           onSuccess={() => router.push(BACK)}
           onCancel={() => router.push(BACK)}
