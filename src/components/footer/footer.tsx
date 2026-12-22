@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { Logo } from "@/components/shared/common";
-import { CATEGORIES } from "@/data/mock-categories";
+import { getCategories } from "@/lib/api";
 import { CONTACT } from "@/lib/constants";
 import { Newsletter } from "./newsletter";
 
@@ -11,7 +11,10 @@ const SOCIAL: [string, string, string][] = [
   ["Instagram", "https://instagram.com", "M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3zm5 3.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM17.5 5.3a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4z"],
 ];
 
-export function Footer() {
+export async function Footer() {
+  const categories = await getCategories()
+    .then((items) => items.filter((category) => category.isActive))
+    .catch(() => []);
   const column = (title: string, links: string[][]) => (
     <nav aria-label={title}>
       <h2 className="mb-3 text-sm font-semibold">{title}</h2>
@@ -35,7 +38,7 @@ export function Footer() {
           </div>
         </div>
         {column("Quick links", [["/", "Home"], ["/packages", "Packages"], ["/about", "About Us"], ["/contact", "Contact"]])}
-        {column("Services", CATEGORIES.map((c) => [`/packages?category=${c.id}`, c.name]))}
+        {column("Services", categories.map((category) => [`/packages?category=${encodeURIComponent(category.slug)}`, category.name]))}
         <div>
           <h2 className="mb-3 text-sm font-semibold">Contact</h2>
           <ul className="space-y-2.5 text-sm text-muted-foreground [&_li]:flex [&_li]:gap-2 [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0">

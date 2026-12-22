@@ -21,9 +21,9 @@ function numberParam(value: string | undefined, min: number) {
 
 export async function loadPublishedPackageListing(params: SearchParams) {
   const rawSort = first(params.sort);
-  const filters: PublicCateringPackageFilters = {
+  const categorySlug = first(params.category) ?? "";
+  const rawFilters: PublicCateringPackageFilters = {
     search: first(params.search)?.trim() ?? "",
-    categoryId: first(params.category) ?? "",
     minPrice: numberParam(first(params.minPrice), 0),
     maxPrice: numberParam(first(params.maxPrice), 0),
     sort: rawSort === "asc" || rawSort === "desc" ? rawSort : undefined,
@@ -34,24 +34,44 @@ export async function loadPublishedPackageListing(params: SearchParams) {
   const emptyResults: PublicCateringPackagesResult = {
     items: [],
     total: 0,
-    page: filters.page ?? 1,
+    page: rawFilters.page ?? 1,
     pageSize: 9,
     totalPages: 0,
   };
 
-  const [categoryResult, packageResult] = await Promise.allSettled([
-    getCategories(),
-    getPublicCateringPackages(filters),
-  ]);
-  const categories: Category[] = categoryResult.status === "fulfilled"
-    ? categoryResult.value.filter((category) => category.isActive)
-    : [];
-  const results = packageResult.status === "fulfilled" ? packageResult.value : emptyResults;
-  const error = packageResult.status === "rejected"
-    ? packageResult.reason instanceof ApiRequestError
-      ? packageResult.reason.message
-      : "Unable to reach the API. Please try again."
-    : "";
+  const categoryResult = await getCategories().then(
+    (value) => ({ value, error: "" }),
+    (reason: unknown) => ({
+      value: [] as Category[],
+      error: reason instanceof ApiRequestError
+        ? reason.message
+        : "Unable to load catering categories.",
+    }),
+  );
+  const categories = categoryResult.value.filter((category) => category.isActive);
+  const selectedCategory = categories.find((category) => category.slug === categorySlug);
+  const filters: PublicCateringPackageFilters = {
+    ...rawFilters,
+    categoryId: categorySlug
+      ? selectedCategory?._id ?? "000000000000000000000000"
+      : "",
+  };
 
-  return { filters, categories, results, error };
+  const packageResult = await getPublicCateringPackages(filters).then(
+    (value) => ({ value, error: "" }),
+    (reason: unknown) => ({
+      value: emptyResults,
+      error: reason instanceof ApiRequestError
+        ? reason.message
+        : "Unable to reach the API. Please try again.",
+    }),
+  );
+
+  return {
+    filters,
+    categorySlug,
+    categories,
+    results: packageResult.value,
+    error: packageResult.error || categoryResult.error,
+  };
 }

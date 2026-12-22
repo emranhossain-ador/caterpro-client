@@ -29,6 +29,7 @@ const PRICE_RANGES = [
 
 interface PackageExplorerProps {
   filters: PublicCateringPackageFilters;
+  categorySlug: string;
   categories: Category[];
   results: PublicCateringPackagesResult;
   error?: string;
@@ -79,7 +80,7 @@ function PublicPackageCard({ pkg, categories }: { pkg: PublicCateringPackage; ca
   );
 }
 
-export function PackageExplorer({ filters, categories, results, error = "" }: PackageExplorerProps) {
+export function PackageExplorer({ filters, categorySlug, categories, results, error = "" }: PackageExplorerProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
@@ -99,7 +100,11 @@ export function PackageExplorer({ filters, categories, results, error = "" }: Pa
     };
     const query = new URLSearchParams();
     if (next.search?.trim()) query.set("search", next.search.trim());
-    if (next.categoryId) query.set("category", next.categoryId);
+    if (next.categoryId) {
+      const selectedCategory = categories.find((category) => category._id === next.categoryId);
+      const slug = selectedCategory?.slug ?? categorySlug;
+      if (slug) query.set("category", slug);
+    }
     if (next.minPrice !== undefined) query.set("minPrice", String(next.minPrice));
     if (next.maxPrice !== undefined) query.set("maxPrice", String(next.maxPrice));
     if (next.sort) query.set("sort", next.sort);
@@ -108,7 +113,7 @@ export function PackageExplorer({ filters, categories, results, error = "" }: Pa
     const queryString = query.toString();
     const href = queryString ? `${pathname}?${queryString}` : pathname;
     startTransition(() => router.replace(href, { scroll: false }));
-  }, [filters, pathname, router]);
+  }, [categories, categorySlug, filters, pathname, router]);
 
   useEffect(() => {
     if (!searchDirty) return;
