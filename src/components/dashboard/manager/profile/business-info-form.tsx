@@ -58,7 +58,7 @@ const businessSchema = z.object({
     ),
   businessAddress: z.string().trim().min(5, "Enter the business address"),
   businessDescription: z.string().trim().min(10, "Write at least 10 characters"),
-  businessImage: unsplashUrlSchema,
+  businessLogo: unsplashUrlSchema,
 });
 
 type BusinessFormValues = z.infer<typeof businessSchema>;
@@ -86,11 +86,11 @@ export function BusinessInfoForm({ user }: BusinessInfoFormProps) {
       businessPhone: user.phone ?? "",
       businessAddress: user.address ?? "",
       businessDescription: "",
-      businessImage: "",
+      businessLogo: "",
     },
   });
 
-  const coverPreview = useWatch({ control, name: "businessImage" }) ?? "";
+  const coverPreview = useWatch({ control, name: "businessLogo" }) ?? "";
 
   useEffect(() => {
     let active = true;
@@ -119,7 +119,7 @@ export function BusinessInfoForm({ user }: BusinessInfoFormProps) {
           businessPhone: profile.businessPhone ?? user.phone ?? "",
           businessAddress: profile.businessAddress ?? user.address ?? "",
           businessDescription: profile.businessDescription ?? "",
-          businessImage: profile.businessImages?.[0] ?? "",
+          businessLogo: profile.businessLogo ?? "",
         });
       } catch (err) {
         if (!active) return;
@@ -150,7 +150,7 @@ export function BusinessInfoForm({ user }: BusinessInfoFormProps) {
       businessEmail: values.businessEmail || undefined,
       businessPhone: values.businessPhone || undefined,
       businessAddress: values.businessAddress,
-      businessImages: values.businessImage ? [values.businessImage] : [],
+      businessLogo: values.businessLogo.trim(),
     };
 
     try {
@@ -201,8 +201,8 @@ export function BusinessInfoForm({ user }: BusinessInfoFormProps) {
         </CardTitle>
         <p className="text-sm text-muted-foreground">
           {profileId
-            ? "Update your catering business details and Unsplash image URLs."
-            : "Create your catering business profile with Unsplash image URLs."}
+            ? "Update your catering business details and business logo URL."
+            : "Create your catering business profile and add a business logo URL."}
         </p>
       </div>
 
@@ -288,17 +288,17 @@ export function BusinessInfoForm({ user }: BusinessInfoFormProps) {
           </Field>
 
           <Field
-            label="Showcase image"
+            label="Business logo URL"
             htmlFor="business-image"
-            error={errors.businessImage?.message}
+            error={errors.businessLogo?.message}
             className="sm:col-span-2"
           >
             <Input
               id="business-image"
               type="url"
               placeholder="https://images.unsplash.com/photo-1504674900247-0877df9cc836"
-              aria-invalid={!!errors.businessImage}
-              {...register("businessImage")}
+              aria-invalid={!!errors.businessLogo}
+              {...register("businessLogo")}
             />
           </Field>
         </div>
@@ -308,7 +308,7 @@ export function BusinessInfoForm({ user }: BusinessInfoFormProps) {
           <div className="space-y-1.5">
             <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <ImageIcon className="size-3.5" />
-              Showcase preview
+              Business logo preview
             </p>
             <div className="relative aspect-video overflow-hidden rounded-xl border bg-muted">
               <SafeImage

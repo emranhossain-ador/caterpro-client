@@ -9,7 +9,6 @@ export type ManagerProfile = {
   businessPhone?: string;
   businessAddress?: string;
   businessLogo?: string;
-  businessImages?: string[];
   createdAt?: string;
   updatedAt?: string;
 };
@@ -22,7 +21,6 @@ export type CreateManagerProfileInput = {
   businessPhone?: string;
   businessAddress?: string;
   businessLogo?: string;
-  businessImages?: string[];
 };
 
 export type UpdateManagerProfileInput = Partial<
