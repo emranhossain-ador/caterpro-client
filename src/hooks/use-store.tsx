@@ -12,6 +12,7 @@ import { PACKAGES } from "@/data/mock-packages";
 import { TRANSACTIONS } from "@/data/mock-transactions";
 import { BUSINESSES, USERS } from "@/data/mock-users";
 import { signOut as authSignOut, useSession } from "@/lib/auth-client";
+import { createSavedPackage, deleteSavedPackageForUser, getSavedPackagesByUserId, type SavedPackageRecord } from "@/lib/api";
 import { canCancel, canRespond, nextStatus } from "@/services/booking.service";
 import type { Booking, Business, CateringPackage, Category, Role, Transaction, User } from "@/types";
 
@@ -23,10 +24,18 @@ const SEED = {
 };
 type State = typeof SEED;
 const KEY = "caterpro-demo-v1";
+const OBJECT_ID_PATTERN = /^[a-f\d]{24}$/i;
+
+function savedPackageId(record: SavedPackageRecord) {
+  return typeof record.packageId === "string" ? record.packageId : record.packageId?._id ?? "";
+}
 
 function useStoreValue() {
   const [state, setState] = useState<State>(SEED);
   const [storageReady, setStorageReady] = useState(false);
+  const [savedPackages, setSavedPackages] = useState<SavedPackageRecord[]>([]);
+  const [savedPackagesLoading, setSavedPackagesLoading] = useState(false);
+  const [savedPackagesError, setSavedPackagesError] = useState("");
   const { data: session, isPending: sessionPending } = useSession();
 
   useEffect(() => {
@@ -75,16 +84,49 @@ function useStoreValue() {
       deletePackage: (id: string) => patch((s) => ({ packages: s.packages.filter((p) => p.id !== id) })),
       saveCategory: (c: Category) => patch((s) => ({ categories: upsert(s.categories, c, (x) => x.id) })),
       deleteCategory: (id: string) => patch((s) => ({ categories: s.categories.filter((c) => c.id !== id) })),
-      toggleWish: (userId: string, packageId: string) =>
+      toggleWish: async (userId: string, packageId: string) => {
+        if (OBJECT_ID_PATTERN.test(userId) && OBJECT_ID_PATTERN.test(packageId)) {
+          const current = savedPackages.find((record) => savedPackageId(record) === packageId);
+          if (current) {
+            await deleteSavedPackageForUser(userId, packageId);
+            setSavedPackages((records) => records.filter((record) => record._id !== current._id));
+          } else {
+            const saved = await createSavedPackage({ userId, packageId });
+            setSavedPackages((records) => [saved, ...records.filter((record) => savedPackageId(record) !== packageId)]);
+          }
+        }
+
         patch((s) => {
           const list = s.wishlist[userId] ?? [];
-          return { wishlist: { ...s.wishlist, [userId]: list.includes(packageId) ? list.filter((x) => x !== packageId) : [...list, packageId] } };
-        }),
+          return {
+            wishlist: {
+              ...s.wishlist,
+              [userId]: list.includes(packageId)
+                ? list.filter((id) => id !== packageId)
+                : [...list, packageId],
+            },
+          };
+        });
+      },
+      reloadSavedPackages: async (userId: string) => {
+        setSavedPackagesLoading(true);
+        setSavedPackagesError("");
+        try {
+          const records = await getSavedPackagesByUserId(userId);
+          setSavedPackages(records);
+        } catch (error) {
+          const message = error instanceof Error ? error.message : "Could not load saved packages.";
+          setSavedPackagesError(message);
+          throw error;
+        } finally {
+          setSavedPackagesLoading(false);
+        }
+      },
       readNotifications: (role: Role) =>
         patch((s) => ({ notifications: s.notifications.map((n) => (n.role === role ? { ...n, read: true } : n)) })),
       reset: () => setState(SEED),
     };
-  }, []);
+  }, [savedPackages]);
 
   const authUser = useMemo<User | null>(() => {
     const u = session?.user;
@@ -114,8 +156,39 @@ function useStoreValue() {
 
   const demoUser = state.users.find((u) => u.id === state.sessionId && u.active) ?? null;
   const user = authUser ?? demoUser;
+  const savedPackagesUserId = user?.id;
+  const savedPackagesUserRole = user?.role;
+
+  useEffect(() => {
+    if (!savedPackagesUserId || savedPackagesUserRole !== "customer" || !OBJECT_ID_PATTERN.test(savedPackagesUserId)) {
+      setSavedPackages([]);
+      setSavedPackagesLoading(false);
+      setSavedPackagesError("");
+      return;
+    }
+
+    let active = true;
+    setSavedPackagesLoading(true);
+    setSavedPackagesError("");
+    getSavedPackagesByUserId(savedPackagesUserId)
+      .then((records) => {
+        if (active) setSavedPackages(records);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setSavedPackagesError(error instanceof Error ? error.message : "Could not load saved packages.");
+      })
+      .finally(() => {
+        if (active) setSavedPackagesLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [savedPackagesUserId, savedPackagesUserRole]);
+
   const ready = storageReady && !sessionPending;
-  return { ...state, ...actions, user, ready };
+  return { ...state, ...actions, user, ready, savedPackages, savedPackagesLoading, savedPackagesError };
 }
 
 const StoreContext = createContext<ReturnType<typeof useStoreValue> | null>(null);

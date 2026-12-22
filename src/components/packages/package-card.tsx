@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { Heart, Users } from "lucide-react";
 import { toast } from "sonner";
 import { SafeImage } from "@/components/shared/safe-image";
@@ -12,17 +13,46 @@ import { cn } from "@/lib/utils";
 import type { CateringPackage } from "@/types";
 
 export function WishButton({ id, className }: { id: string; className?: string }) {
-  const { user, wishlist, toggleWish } = useStore();
+  const { user, wishlist, toggleWish, savedPackages, savedPackagesLoading } = useStore();
   const router = useRouter();
-  const saved = !!user && (wishlist[user.id] ?? []).includes(id);
+  const [saving, setSaving] = useState(false);
+  const usesSavedPackageApi = !!user && /^[a-f\d]{24}$/i.test(user.id) && /^[a-f\d]{24}$/i.test(id);
+  const saved = !!user && (usesSavedPackageApi
+    ? savedPackages.some((record) => (typeof record.packageId === "string" ? record.packageId : record.packageId?._id) === id)
+    : (wishlist[user.id] ?? []).includes(id));
   if (user && user.role !== "customer") return null;
+
+  async function toggle() {
+    if (!user) {
+      toast.info("Sign in as a customer to save packages");
+      router.push("/login");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await toggleWish(user.id, id);
+      toast.success(saved ? "Removed from saved packages" : "Package saved");
+    } catch (error) {
+      toast.error(saved ? "Could not remove package" : "Could not save package", {
+        description: error instanceof Error ? error.message : "Please try again.",
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
-    <Button variant="outline" size="icon" className={cn("bg-card", className)} aria-pressed={saved} aria-label={saved ? "Remove from saved" : "Save package"}
-      onClick={() => {
-        if (!user) { toast.info("Sign in as a customer to save packages"); router.push("/login"); return; }
-        toggleWish(user.id, id);
-        toast.success(saved ? "Removed from saved packages" : "Package saved");
-      }}>
+    <Button
+      type="button"
+      variant="outline"
+      size="icon"
+      className={cn("bg-card", className)}
+      aria-pressed={saved}
+      aria-label={saved ? "Remove from saved" : "Save package"}
+      disabled={saving || (usesSavedPackageApi && savedPackagesLoading)}
+      onClick={() => void toggle()}
+    >
       <Heart className={saved ? "fill-current text-danger" : ""} />
     </Button>
   );
