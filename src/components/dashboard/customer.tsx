@@ -1,22 +1,21 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarCheck, CalendarClock, CircleCheckBig, Clock, Users, Wallet } from "lucide-react";
+import { CalendarCheck, CalendarClock, CircleCheckBig, Clock, RefreshCw, Users, Wallet } from "lucide-react";
 import { StatusChart } from "@/components/charts/charts";
 import { AccountProfileView } from "./account-profile-view";
 import { PackageCard, WishButton } from "@/components/packages/package-card";
-import { EmptyState, PageHeader, StatCard } from "@/components/shared/common";
+import { EmptyState, PageHeader, StatCard, StatusBadge } from "@/components/shared/common";
 import { SafeImage } from "@/components/shared/safe-image";
 import { Button } from "@/components/ui/button";
-import { Card, CardTitle, Skeleton } from "@/components/ui/card";
+import { Card, CardTitle, Skeleton, Table } from "@/components/ui/card";
 import { useStore } from "@/hooks/use-store";
-import { revenue, statusCounts, upcoming } from "@/lib/analytics";
-import { taka } from "@/lib/formatters";
 import { isPublic } from "@/services/package.service";
+import { ApiRequestError, getBookingsForCurrentUser, getPaymentsForCurrentUser, type BookingRecord, type PaymentHistoryRecord } from "@/lib/api";
+import { day, taka, timeRange } from "@/lib/formatters";
 import { CustomerBookingsView } from "./customer-bookings";
-import { BookingTable } from "./tables";
 import { PaymentHistoryView } from "./payment-history";
-import { UpcomingList } from "./upcoming";
 
 /** Rendered inside DashboardShell, which guarantees a signed-in user. */
 function useMine() {
@@ -28,30 +27,116 @@ function useMine() {
 }
 
 export function CustomerOverview() {
-  const { user, bookings, transactions } = useMine();
-  const count = (status: string) => bookings.filter((b) => b.status === status).length;
+  const { user, ready } = useStore();
+  const [bookings, setBookings] = useState<BookingRecord[]>([]);
+  const [payments, setPayments] = useState<PaymentHistoryRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadOverview = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [bookingRows, paymentRows] = await Promise.all([
+        getBookingsForCurrentUser(),
+        getPaymentsForCurrentUser(),
+      ]);
+      setBookings(bookingRows);
+      setPayments(paymentRows);
+    } catch (requestError) {
+      setError(requestError instanceof ApiRequestError ? requestError.message : "Unable to load your dashboard overview.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (ready && user?.role === "customer") void loadOverview();
+  }, [loadOverview, ready, user?.id, user?.role]);
+
+  const count = (status: BookingRecord["bookingStatus"]) => bookings.filter((booking) => booking.bookingStatus === status).length;
+  const paidTotal = payments.filter((payment) => payment.status === "PAID").reduce((total, payment) => total + payment.amount, 0);
+  const chartData = bookings.length ? [
+    { label: "Pending", value: count("PENDING") },
+    { label: "Confirmed", value: count("CONFIRMED") },
+    { label: "Preparation", value: count("PREPARATION") },
+    { label: "In progress", value: count("IN_PROGRESS") },
+    { label: "Completed", value: count("COMPLETED") },
+    { label: "Rejected", value: count("REJECTED") },
+    { label: "Cancelled", value: count("CANCELLED") },
+  ].filter((item) => item.value > 0) : [];
+  const today = new Date().toISOString().slice(0, 10);
+  const upcomingBookings = bookings
+    .filter((booking) => ["CONFIRMED", "PREPARATION", "IN_PROGRESS"].includes(booking.bookingStatus) && booking.eventDate.slice(0, 10) >= today)
+    .sort((a, b) => `${a.eventDate}${a.eventTime}`.localeCompare(`${b.eventDate}${b.eventTime}`))
+    .slice(0, 5);
+  const recentBookings = [...bookings]
+    .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))
+    .slice(0, 5);
+
+  if (!ready || loading) {
+    return <div className="space-y-5" aria-busy="true"><Skeleton className="h-12 w-64" /><div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">{Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-28" />)}</div><div className="grid grid-cols-1 gap-5 lg:grid-cols-2"><Skeleton className="h-72" /><Skeleton className="h-72" /></div></div>;
+  }
+  if (!user || user.role !== "customer") return <EmptyState title="Customer account required" text="Sign in as a customer to see your booking overview." />;
+
   return (
     <div className="space-y-5">
       <PageHeader title={`Hello, ${user.name.split(" ")[0]}`} description="Here is what is happening with your events." />
+      {error && <p role="alert" className="rounded-xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-sm text-danger">{error}</p>}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard label="Total Bookings" value={bookings.length} icon={CalendarCheck} />
-        <StatCard label="Pending Requests" value={count("pending")} icon={Clock} />
-        <StatCard label="Confirmed Bookings" value={count("confirmed")} icon={CalendarClock} />
-        <StatCard label="Completed Events" value={count("completed")} icon={CircleCheckBig} />
-        <StatCard label="Total Amount Paid" value={taka(revenue(transactions))} icon={Wallet} />
+        <StatCard label="Pending Requests" value={count("PENDING")} icon={Clock} />
+        <StatCard label="Confirmed Bookings" value={count("CONFIRMED")} icon={CalendarClock} />
+        <StatCard label="Completed Events" value={count("COMPLETED")} icon={CircleCheckBig} />
+        <StatCard label="Total Amount Paid" value={taka(paidTotal)} icon={Wallet} hint={`${payments.filter((payment) => payment.status === "PAID").length} verified payments`} />
       </div>
       <Card className="flex flex-wrap items-center gap-2">
         <span className="mr-2 font-semibold">Quick actions</span>
         <Button asChild size="sm"><Link href="/dashboard/customer/packages">Book a package</Link></Button>
         <Button asChild size="sm" variant="outline"><Link href="/dashboard/customer/bookings">My bookings</Link></Button>
+        <Button asChild size="sm" variant="outline"><Link href="/dashboard/customer/payments">Payment history</Link></Button>
         <Button asChild size="sm" variant="outline"><Link href="/dashboard/customer/wishlist">Saved packages</Link></Button>
         <Button asChild size="sm" variant="outline"><Link href="/dashboard/customer/profile">Edit profile</Link></Button>
       </Card>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <StatusChart title="Booking status" data={statusCounts(bookings)} />
-        <UpcomingList bookings={upcoming(bookings)} />
+        <StatusChart title="Booking status" data={chartData} />
+        <Card className="min-w-0">
+          <CardTitle>Upcoming events</CardTitle>
+          {!upcomingBookings.length ? <p className="text-sm text-muted-foreground">No confirmed events coming up.</p> : (
+            <ul className="divide-y">
+              {upcomingBookings.map((booking) => (
+                <li key={booking._id}>
+                  <Link href={`/booking/${booking._id}`} className="flex items-center justify-between gap-3 rounded-lg py-3 hover:bg-muted">
+                    <span className="min-w-0"><span className="block truncate text-sm font-medium">{booking.packageSnapshot.name}</span><span className="text-xs text-muted-foreground">{day(booking.eventDate)} · {timeRange(booking.eventTime, booking.eventEndTime)} · {booking.guestCount} guests</span></span>
+                    <StatusBadge status={booking.bookingStatus.toLowerCase()} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
       </div>
-      <Card className="min-w-0"><CardTitle>Recent bookings</CardTitle><BookingTable audience="customer" bookings={[...bookings].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5)} /></Card>
+      <Card className="min-w-0">
+        <CardTitle>Recent bookings</CardTitle>
+        {!recentBookings.length ? <EmptyState title="No bookings yet" text="Explore catering packages and request your first event." action={<Button asChild><Link href="/dashboard/customer/packages">Explore packages</Link></Button>} /> : (
+          <Table>
+            <thead><tr><th>Package / Booking</th><th>Event date</th><th>Time</th><th>Guests</th><th>Total</th><th>Status</th><th>Payment</th><th>Details</th></tr></thead>
+            <tbody>{recentBookings.map((booking) => (
+              <tr key={booking._id}>
+                <td className="min-w-40 font-medium">{booking.packageSnapshot.name}<span className="block text-xs font-normal text-muted-foreground">{booking.bookingNumber}</span></td>
+                <td className="whitespace-nowrap">{day(booking.eventDate)}</td>
+                <td className="whitespace-nowrap">{timeRange(booking.eventTime, booking.eventEndTime)}</td>
+                <td>{booking.guestCount}</td>
+                <td className="whitespace-nowrap">{taka(booking.totalAmount)}</td>
+                <td><StatusBadge status={booking.bookingStatus.toLowerCase()} /></td>
+                <td><StatusBadge status={booking.paymentStatus.toLowerCase()} /></td>
+                <td><Button asChild size="sm" variant="outline"><Link href={`/booking/${booking._id}`}>View</Link></Button></td>
+              </tr>
+            ))}</tbody>
+          </Table>
+        )}
+      </Card>
+      {error && <Button type="button" variant="outline" onClick={() => void loadOverview()}><RefreshCw /> Retry loading overview</Button>}
     </div>
   );
 }
