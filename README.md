@@ -2,7 +2,7 @@
 
 **Project name:** CaterPro Web  
 **Purpose:** Customer-facing catering discovery and booking site, with customer, catering-manager, and administrator dashboards.  
-**Live URL:** `https://<your-production-domain>` — replace this with the production domain listed in Vercel → Project → Settings → Domains. The repository's local environment only defines `localhost`, so it does not contain a verified production hostname.
+**Live URL:** `https://caterpro-psi.vercel.app/`
 
 ## Key features
 
