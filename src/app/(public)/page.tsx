@@ -10,24 +10,47 @@ import { IMG } from "@/lib/images";
 import { getCategories, getPublicCateringPackages, type Category, type PublicCateringPackage } from "@/lib/api";
 import { GALLERY, TESTIMONIALS } from "@/data/mock-content";
 
-const loadPopularCategories = async () => {
+type PopularCategoriesResult = {
+  items: Array<Category & { packageCount: number }>;
+  error: string;
+};
+
+const loadPopularCategories = async (): Promise<PopularCategoriesResult> => {
+  let categories: Category[];
   try {
-    const categories = (await getCategories()).filter((category) => category.isActive !== false);
-    const withCounts = await Promise.all(categories.map(async (category) => {
-      try {
-        const packages = await getPublicCateringPackages({ categoryId: category._id, pageSize: 1 });
-        return { ...category, packageCount: packages.total };
-      } catch {
-        return { ...category, packageCount: 0 };
-      }
-    }));
-    return withCounts
+    categories = (await getCategories()).filter((category) => category.isActive !== false);
+  } catch (error) {
+    console.error("Homepage popular categories: category API request failed", error);
+    return {
+      items: [],
+      error: "The catering catalog API could not be reached. Check the Production NEXT_PUBLIC_API_URL in Vercel; it must point to the deployed API, not localhost.",
+    };
+  }
+
+  const results = await Promise.all(categories.map(async (category) => {
+    try {
+      const packages = await getPublicCateringPackages({ categoryId: category._id, pageSize: 1 });
+      return { ...category, packageCount: packages.total, failed: false };
+    } catch (error) {
+      console.error(`Homepage popular categories: package count failed for ${category.slug}`, error);
+      return { ...category, packageCount: 0, failed: true };
+    }
+  }));
+  const failedCount = results.filter((category) => category.failed).length;
+  if (categories.length > 0 && failedCount === categories.length) {
+    return {
+      items: [],
+      error: "Categories loaded, but the API could not retrieve published packages. Check the production API URL and API logs.",
+    };
+  }
+
+  return {
+    items: results
       .filter((category) => category.packageCount > 0)
       .sort((a, b) => b.packageCount - a.packageCount || a.name.localeCompare(b.name))
-      .slice(0, 6);
-  } catch {
-    return [] as (Category & { packageCount: number })[];
-  }
+      .slice(0, 6),
+    error: "",
+  };
 };
 
 const categoryFallbackImage = (category: Category) => {
@@ -106,10 +129,11 @@ function Heading({ eyebrow, title, action }: { eyebrow: string; title: string; a
 }
 
 export default async function HomePage() {
-  const [popularCategories, galleryItems] = await Promise.all([
+  const [popularCategoryResult, galleryItems] = await Promise.all([
     loadPopularCategories(),
     loadHomepageGallery(),
   ]);
+  const popularCategories = popularCategoryResult.items;
   return (
     <>
       <section className="bg-cream">
@@ -159,8 +183,19 @@ export default async function HomePage() {
         />
         {!popularCategories.length ? (
           <div className="rounded-2xl border border-dashed px-6 py-10 text-center">
-            <h3 className="font-semibold">Categories are being prepared</h3>
-            <p className="mt-1 text-sm text-muted-foreground">Published catering categories will appear here.</p>
+            {popularCategoryResult.error ? (
+              <>
+                <h3 className="font-semibold">Popular categories are temporarily unavailable</h3>
+                <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground">{popularCategoryResult.error}</p>
+                <p className="mt-2 text-xs text-muted-foreground">In Vercel, set <code>NEXT_PUBLIC_API_URL</code> in the Web project&apos;s Production environment to the public API origin (for example, <code>https://your-api-domain</code>), then redeploy the Web project. Do not include <code>/api/v1</code> at the end.</p>
+                <Button asChild variant="outline" className="mt-4"><Link href="/packages">Browse packages</Link></Button>
+              </>
+            ) : (
+              <>
+                <h3 className="font-semibold">Categories are being prepared</h3>
+                <p className="mt-1 text-sm text-muted-foreground">Published catering categories will appear here.</p>
+              </>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
