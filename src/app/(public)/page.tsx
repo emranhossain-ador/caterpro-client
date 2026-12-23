@@ -7,7 +7,7 @@ import { Reveal } from "@/components/shared/motion";
 import { SafeImage } from "@/components/shared/safe-image";
 import { Button } from "@/components/ui/button";
 import { IMG } from "@/lib/images";
-import { getCategories, getPublicCateringPackages, type Category } from "@/lib/api";
+import { getCategories, getPublicCateringPackages, type Category, type PublicCateringPackage } from "@/lib/api";
 import { GALLERY, TESTIMONIALS } from "@/data/mock-content";
 
 const loadPopularCategories = async () => {
@@ -40,6 +40,48 @@ const categoryFallbackImage = (category: Category) => {
   return IMG.banquet;
 };
 
+type HomepageGalleryItem = { src: string; label: string; wide?: boolean; href?: string };
+
+const loadHomepageGallery = async (): Promise<HomepageGalleryItem[]> => {
+  try {
+    const [listing, categories] = await Promise.all([
+      getPublicCateringPackages({ pageSize: 50 }),
+      getCategories(),
+    ]);
+    const categoryNameById = new Map(categories.map((category) => [category._id, category.name]));
+    const seenImages = new Set<string>();
+    const liveItems: HomepageGalleryItem[] = [];
+
+    for (const pkg of listing.items) {
+      const categoryName = typeof pkg.categoryId === "string"
+        ? categoryNameById.get(pkg.categoryId)
+        : pkg.categoryId.name;
+      for (const source of pkg.images ?? []) {
+        const src = source.trim();
+        if (!src || seenImages.has(src)) continue;
+        seenImages.add(src);
+        liveItems.push({
+          src,
+          label: categoryName ? `${pkg.name} · ${categoryName}` : pkg.name,
+          href: `/packages/${pkg.slug}`,
+        });
+        if (liveItems.length === 5) break;
+      }
+      if (liveItems.length === 5) break;
+    }
+
+    const fallbackItems = GALLERY
+      .filter((item) => !seenImages.has(item.src))
+      .map(({ src, label, wide }) => ({ src, label, wide }));
+    return [...liveItems, ...fallbackItems].slice(0, 5).map((item, index) => ({
+      ...item,
+      wide: index === 0 || index === 4,
+    }));
+  } catch {
+    return GALLERY.map((item) => ({ ...item }));
+  }
+};
+
 const STEPS = [
   [Search, "Explore Packages", "Compare menus, minimum guests and price per person."],
   [Send, "Submit Event Requirements", "Share your date, venue and guest count."],
@@ -64,7 +106,10 @@ function Heading({ eyebrow, title, action }: { eyebrow: string; title: string; a
 }
 
 export default async function HomePage() {
-  const popularCategories = await loadPopularCategories();
+  const [popularCategories, galleryItems] = await Promise.all([
+    loadPopularCategories(),
+    loadHomepageGallery(),
+  ]);
   return (
     <>
       <section className="bg-cream">
@@ -174,12 +219,14 @@ export default async function HomePage() {
       <section className="container-page pt-24">
         <Heading eyebrow="Gallery" title="Tables we love to set" />
         <div className="grid grid-cols-1 auto-rows-[13rem] gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {GALLERY.map((g, i) => (
-            <Reveal key={g.label} delay={i * 0.07} className={g.wide ? "lg:col-span-2" : ""}>
-              <figure className="group relative h-full overflow-hidden rounded-2xl">
-                <SafeImage src={g.src} alt={g.label} className="transition-transform duration-700 group-hover:scale-105" />
-                <figcaption className="absolute bottom-3 left-3 rounded-full bg-black/65 px-3 py-1 text-xs text-white">{g.label}</figcaption>
-              </figure>
+          {galleryItems.map((item, index) => (
+            <Reveal key={`${item.src}-${item.label}`} delay={index * 0.07} className={item.wide ? "lg:col-span-2" : ""}>
+              <Link href={item.href ?? "/packages"} aria-label={`View ${item.label}`} className="block h-full">
+                <figure className="group relative h-full overflow-hidden rounded-2xl">
+                  <SafeImage src={item.src} alt={item.label} className="transition-transform duration-700 group-hover:scale-105" />
+                  <figcaption className="absolute bottom-3 left-3 rounded-full bg-black/65 px-3 py-1 text-xs text-white">{item.label}</figcaption>
+                </figure>
+              </Link>
             </Reveal>
           ))}
         </div>
