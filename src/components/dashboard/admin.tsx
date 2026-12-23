@@ -1,57 +1,160 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Banknote, CalendarCheck, CircleCheckBig, Eye, Package, Plus, UserCog, Users } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { format } from "date-fns";
+import { Banknote, CalendarCheck, CircleCheckBig, Eye, Package, Plus, RefreshCw, UserCog, Users } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { StatusChart, TrendChart } from "@/components/charts/charts";
 import { Avatar, ConfirmDialog, EmptyState, Field, PageHeader, Pagination, SearchInput, StatCard, StatusBadge } from "@/components/shared/common";
 import { Button } from "@/components/ui/button";
-import { Card, CardTitle, Table } from "@/components/ui/card";
+import { Card, CardTitle, Skeleton, Table } from "@/components/ui/card";
 import { Switch } from "@/components/ui/controls";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { useStore } from "@/hooks/use-store";
-import { monthlyBookings, monthlyRevenue, revenue, statusCounts, userGrowth } from "@/lib/analytics";
+import { authClient } from "@/lib/auth-client";
+import { ApiRequestError, getAdminBookings, getCateringPackages, getPaymentsForCurrentUser, type BookingRecord, type PaymentHistoryRecord } from "@/lib/api";
 import { day, taka, titleCase } from "@/lib/formatters";
 import { uid } from "@/lib/utils";
 import { findAccount } from "@/services/user.service";
 import type { Role, User } from "@/types";
+import type { BetterAuthListedUser } from "./managers/types";
 import { AdminBookingsView } from "./admin-bookings";
-import { BookingManager, paginate, TransactionTable } from "./tables";
+import { BookingManager, paginate, PaymentHistoryTable } from "./tables";
 import { PaymentHistoryView } from "./payment-history";
 
 export function AdminOverview() {
-  const { users, packages, bookings, transactions } = useStore();
-  const activity = [
-    ...bookings.map((b) => ({ id: b.id, date: b.createdAt, text: `${b.customerName} requested ${b.packageName}` })),
-    ...transactions.map((t) => ({ id: t.id, date: t.date, text: `${titleCase(t.status)} payment of ${taka(t.amount)} for ${t.bookingId}` })),
-  ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7);
+  const [bookings, setBookings] = useState<BookingRecord[]>([]);
+  const [packages, setPackages] = useState<Awaited<ReturnType<typeof getCateringPackages>>>([]);
+  const [payments, setPayments] = useState<PaymentHistoryRecord[]>([]);
+  const [customerCount, setCustomerCount] = useState(0);
+  const [managerCount, setManagerCount] = useState(0);
+  const [recentUsers, setRecentUsers] = useState<BetterAuthListedUser[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+
+  const loadOverview = useCallback(async (silent = false) => {
+    if (silent) setRefreshing(true);
+    else setLoading(true);
+    setError("");
+    try {
+      const [bookingRows, packageRows, paymentRows, customersResponse, managersResponse, usersResponse] = await Promise.all([
+        getAdminBookings(),
+        getCateringPackages(),
+        getPaymentsForCurrentUser(),
+        authClient.admin.listUsers({ query: {
+          limit: 1,
+          filterField: "role",
+          filterValue: "customer",
+          filterOperator: "eq",
+        } }),
+        authClient.admin.listUsers({ query: {
+          limit: 1,
+          filterField: "role",
+          filterValue: "manager",
+          filterOperator: "eq",
+        } }),
+        authClient.admin.listUsers({ query: { limit: 1000, sortBy: "createdAt", sortDirection: "desc" } }),
+      ]);
+      if (customersResponse.error) throw new Error(customersResponse.error.message || "Could not count customers.");
+      if (managersResponse.error) throw new Error(managersResponse.error.message || "Could not count managers.");
+      if (usersResponse.error) throw new Error(usersResponse.error.message || "Could not load user activity.");
+
+      setBookings(bookingRows);
+      setPackages(packageRows);
+      setPayments(paymentRows);
+      setCustomerCount(customersResponse.data?.total ?? 0);
+      setManagerCount(managersResponse.data?.total ?? 0);
+      setRecentUsers((usersResponse.data?.users ?? []) as BetterAuthListedUser[]);
+    } catch (requestError) {
+      setError(requestError instanceof ApiRequestError ? requestError.message : requestError instanceof Error ? requestError.message : "Unable to load platform overview.");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadOverview();
+  }, [loadOverview]);
+
+  const monthBuckets = Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(new Date().getFullYear(), new Date().getMonth() - (5 - index), 1);
+    return { key: format(date, "yyyy-MM"), label: format(date, "MMM") };
+  });
+  const monthlyRevenueData = monthBuckets.map((month) => ({
+    label: month.label,
+    value: payments.filter((payment) => payment.status === "PAID" && payment.paidAt?.slice(0, 7) === month.key).reduce((sum, payment) => sum + payment.amount, 0),
+  }));
+  const monthlyBookingData = monthBuckets.map((month) => ({
+    label: month.label,
+    value: bookings.filter((booking) => booking.createdAt?.slice(0, 7) === month.key).length,
+  }));
+  const monthlyUserData = monthBuckets.map((month) => ({
+    label: month.label,
+    value: recentUsers.filter((user) => user.createdAt && new Date(user.createdAt).toISOString().slice(0, 7) === month.key).length,
+  }));
+  const bookingStatuses = ["PENDING", "CONFIRMED", "PREPARATION", "IN_PROGRESS", "COMPLETED", "REJECTED", "CANCELLED"] as const;
+  const statusData = bookings.length ? bookingStatuses
+    .map((status) => ({ label: titleCase(status.toLowerCase()), value: bookings.filter((booking) => booking.bookingStatus === status).length }))
+    .filter((item) => item.value > 0) : [];
+  const paidPayments = payments.filter((payment) => payment.status === "PAID");
+  const recentActivities = [
+    ...bookings.map((booking) => ({
+      id: `booking-${booking._id}`,
+      date: booking.createdAt ?? booking.eventDate,
+      text: `${booking.contactInformation.name} requested ${booking.packageSnapshot.name}`,
+    })),
+    ...payments.map((payment) => ({
+      id: `payment-${payment.paymentId}`,
+      date: payment.paidAt ?? payment.createdAt ?? "",
+      text: `${titleCase(payment.status.toLowerCase())} Stripe payment · ${payment.bookingNumber} · ${taka(payment.amount)}`,
+    })),
+    ...recentUsers.map((user) => ({
+      id: `user-${user.id}`,
+      date: user.createdAt ? new Date(user.createdAt).toISOString() : "",
+      text: `New ${user.role ?? "user"} account · ${user.name}`,
+    })),
+  ].filter((item) => item.date).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7);
+
+  if (loading) {
+    return <div className="space-y-5" aria-busy="true"><Skeleton className="h-12 w-64" /><div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 6 }, (_, index) => <Skeleton key={index} className="h-28" />)}</div><div className="grid grid-cols-1 gap-5 lg:grid-cols-2"><Skeleton className="h-72" /><Skeleton className="h-72" /></div></div>;
+  }
+
   return (
     <div className="space-y-5">
-      <PageHeader title="Platform overview" description="Everything happening on CaterPro." />
+      <PageHeader
+        title="Platform overview"
+        description="Live user, package, booking, and verified payment activity across CaterPro."
+        action={<Button type="button" variant="outline" onClick={() => void loadOverview(true)} disabled={refreshing}><RefreshCw className={refreshing ? "animate-spin" : ""} /> Refresh</Button>}
+      />
+      {error && <p role="alert" className="rounded-xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-sm text-danger">{error}</p>}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <StatCard label="Total Customers" value={users.filter((u) => u.role === "customer").length} icon={Users} />
-        <StatCard label="Total Catering Managers" value={users.filter((u) => u.role === "manager").length} icon={UserCog} />
+        <StatCard label="Total Customers" value={customerCount} icon={Users} />
+        <StatCard label="Total Catering Managers" value={managerCount} icon={UserCog} />
         <StatCard label="Total Catering Packages" value={packages.length} icon={Package} />
         <StatCard label="Total Bookings" value={bookings.length} icon={CalendarCheck} />
-        <StatCard label="Completed Events" value={bookings.filter((b) => b.status === "completed").length} icon={CircleCheckBig} />
-        <StatCard label="Total Revenue Received" value={taka(revenue(transactions))} icon={Banknote} />
+        <StatCard label="Completed Events" value={bookings.filter((booking) => booking.bookingStatus === "COMPLETED").length} icon={CircleCheckBig} />
+        <StatCard label="Total Revenue Received" value={taka(paidPayments.reduce((sum, payment) => sum + payment.amount, 0))} icon={Banknote} hint={`${paidPayments.length} Stripe-confirmed payments`} />
       </div>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <TrendChart title="Monthly revenue" data={monthlyRevenue(transactions)} />
-        <TrendChart title="Booking requests per month" type="bar" data={monthlyBookings(bookings)} />
-        <TrendChart title="User growth" data={userGrowth(users)} />
-        <StatusChart title="Booking status distribution" data={statusCounts(bookings)} />
+        <TrendChart title="Monthly revenue" data={monthlyRevenueData} />
+        <TrendChart title="Booking requests per month" type="bar" data={monthlyBookingData} />
+        <TrendChart title="New user registrations per month" data={monthlyUserData} />
+        <StatusChart title="Booking status distribution" data={statusData} />
       </div>
       <Card>
         <CardTitle>Recent activities</CardTitle>
-        <ul className="divide-y text-sm">{activity.map((a) => <li key={a.id} className="flex justify-between gap-3 py-2.5"><span>{a.text}</span><span className="shrink-0 text-muted-foreground">{day(a.date)}</span></li>)}</ul>
+        {!recentActivities.length ? <p className="text-sm text-muted-foreground">No platform activity to show yet.</p> : (
+          <ul className="divide-y text-sm">{recentActivities.map((activity) => <li key={activity.id} className="flex justify-between gap-3 py-2.5"><span>{activity.text}</span><span className="shrink-0 text-muted-foreground">{day(activity.date)}</span></li>)}</ul>
+        )}
       </Card>
-      <TransactionTable title="Recent transactions" showManager transactions={[...transactions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)} />
+      <PaymentHistoryTable title="Recent transactions" showManager payments={payments.slice(0, 5)} />
     </div>
   );
 }
