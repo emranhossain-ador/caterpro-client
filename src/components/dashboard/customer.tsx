@@ -14,7 +14,8 @@ import { revenue, statusCounts, upcoming } from "@/lib/analytics";
 import { taka } from "@/lib/formatters";
 import { isPublic } from "@/services/package.service";
 import { CustomerBookingsView } from "./customer-bookings";
-import { BookingTable, TransactionTable } from "./tables";
+import { BookingTable } from "./tables";
+import { PaymentHistoryView } from "./payment-history";
 import { UpcomingList } from "./upcoming";
 
 /** Rendered inside DashboardShell, which guarantees a signed-in user. */
@@ -60,20 +61,7 @@ export function CustomerBookings() {
 }
 
 export function CustomerPayments() {
-  const { transactions, bookings } = useMine();
-  const due = bookings.filter((b) => b.status === "completed" && b.paymentStatus === "unpaid");
-  return (
-    <div className="space-y-5">
-      <PageHeader title="Payment history" description={`${taka(revenue(transactions))} paid in total.`} />
-      {due.map((b) => (
-        <Card key={b.id} className="flex flex-wrap items-center justify-between gap-3 border-gold">
-          <p className="text-sm"><strong>{taka(b.total)}</strong> due for {b.packageName} ({b.id})</p>
-          <Button asChild size="sm"><Link href={`/payment/${b.id}`}>Pay Now</Link></Button>
-        </Card>
-      ))}
-      <TransactionTable transactions={transactions} />
-    </div>
-  );
+  return <PaymentHistoryView audience="customer" />;
 }
 
 export function Wishlist() {

@@ -1,4 +1,5 @@
 export { ApiRequestError, apiRequest, clearApiToken } from "./client";
+export { createCheckoutSession, getPayment, getPaymentsForCurrentUser, type CheckoutSessionResult, type PaymentAttemptStatus, type PaymentHistoryRecord, type PaymentRecord } from "./payments";
 export {
   cancelBooking,
   createBooking,

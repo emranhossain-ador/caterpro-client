@@ -13,6 +13,7 @@ import { useStore } from "@/hooks/use-store";
 import { BOOKING_STATUSES } from "@/lib/constants";
 import { day, taka, titleCase } from "@/lib/formatters";
 import type { Booking, Transaction } from "@/types";
+import type { PaymentHistoryRecord } from "@/lib/api";
 
 export function paginate<T>(list: T[], page: number, size = 8) {
   const pages = Math.max(1, Math.ceil(list.length / size));
@@ -119,6 +120,68 @@ export function TransactionTable({ transactions, title = "Transactions", showMan
                         {[["Booking", t.bookingId], ["Customer", t.customerName], ["Caterer", caterer(t.managerId)], ["Amount", taka(t.amount)], ["Method", t.method], ["Date", day(t.date)], ["Status", titleCase(t.status)]].map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-muted-foreground">{k}</dt><dd>{v}</dd></div>)}
                       </dl>
                       <Button asChild variant="outline" className="mt-4"><Link href={`/booking/${t.bookingId}`}>Open booking</Link></Button>
+                    </DialogContent>
+                  </Dialog>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      )}
+    </Card>
+  );
+}
+
+export function PaymentHistoryTable({ payments, showManager = false, title = "Transactions" }: {
+  payments: PaymentHistoryRecord[];
+  showManager?: boolean;
+  title?: string;
+}) {
+  return (
+    <Card className="min-w-0">
+      <CardTitle>{title}</CardTitle>
+      {!payments.length ? <EmptyState title="No transactions" text="Your Stripe payment attempts will appear here." /> : (
+        <Table>
+          <thead><tr>
+            <th>Transaction / Payment</th><th>Booking</th><th>Customer</th>{showManager && <th>Manager</th>}
+            <th>Package</th><th>Amount</th><th>Provider</th><th>Event date</th><th>Payment date</th><th>Status</th><th><span className="sr-only">Details</span></th>
+          </tr></thead>
+          <tbody>
+            {payments.map((payment) => (
+              <tr key={payment.paymentId}>
+                <td className="max-w-44 truncate font-medium" title={payment.transactionId ?? payment.paymentId}>{payment.transactionId ?? payment.paymentId}</td>
+                <td className="whitespace-nowrap"><Link href={`/booking/${payment.bookingId}`} className="underline">{payment.bookingNumber}</Link></td>
+                <td className="min-w-32">{payment.customerName}</td>
+                {showManager && <td className="min-w-36">{payment.managerName}</td>}
+                <td className="min-w-36">{payment.packageName}</td>
+                <td className="whitespace-nowrap tabular-nums">{taka(payment.amount)}</td>
+                <td className="capitalize">{payment.provider}</td>
+                <td className="whitespace-nowrap">{day(payment.eventDate)}</td>
+                <td className="whitespace-nowrap">{payment.paidAt ? day(payment.paidAt) : "—"}</td>
+                <td><StatusBadge status={payment.status.toLowerCase()} /></td>
+                <td>
+                  <Dialog>
+                    <DialogTrigger asChild><Button size="icon" variant="ghost" aria-label={`Details of payment ${payment.bookingNumber}`}><Eye /></Button></DialogTrigger>
+                    <DialogContent title={`Payment · ${payment.bookingNumber}`} description={`${payment.packageName} · ${payment.status.toLowerCase()}`}>
+                      <dl className="space-y-2 text-sm">
+                        {[
+                          ["Payment reference", payment.paymentId],
+                          ["Transaction ID", payment.transactionId ?? "Not available until paid"],
+                          ["Booking", payment.bookingNumber],
+                          ["Customer", payment.customerName],
+                          ["Manager", payment.managerName],
+                          ["Package", payment.packageName],
+                          ["Event date", day(payment.eventDate)],
+                          ["Amount", taka(payment.amount)],
+                          ["Provider", "Stripe Checkout"],
+                          ["Attempt created", payment.createdAt ? day(payment.createdAt) : "—"],
+                          ["Paid at", payment.paidAt ? day(payment.paidAt) : "—"],
+                          ["Status", titleCase(payment.status.toLowerCase())],
+                        ].map(([label, value]) => (
+                          <div key={label} className="flex justify-between gap-3"><dt className="shrink-0 text-muted-foreground">{label}</dt><dd className="break-all text-right">{value}</dd></div>
+                        ))}
+                      </dl>
+                      <Button asChild variant="outline" className="mt-4"><Link href={`/booking/${payment.bookingId}`}>Open booking</Link></Button>
                     </DialogContent>
                   </Dialog>
                 </td>

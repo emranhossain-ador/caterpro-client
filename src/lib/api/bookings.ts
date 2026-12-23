@@ -67,6 +67,9 @@ export type BookingRecord = {
   totalAmount: number;
   bookingStatus: BookingStatus;
   paymentStatus: BookingPaymentStatus;
+  paymentRecordId?: string;
+  paymentTransactionId?: string;
+  paidAt?: string;
   statusHistory: { status: BookingStatus; changedAt: string; note?: string }[];
   reportedIssue?: {
     description: string;

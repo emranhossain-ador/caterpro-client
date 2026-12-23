@@ -4,14 +4,14 @@ import Link from "next/link";
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Banknote, CalendarCheck, CircleCheckBig, Eye, Package, Plus, Trash2, UserCog, Users } from "lucide-react";
+import { Banknote, CalendarCheck, CircleCheckBig, Eye, Package, Plus, UserCog, Users } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { StatusChart, TrendChart } from "@/components/charts/charts";
 import { Avatar, ConfirmDialog, EmptyState, Field, PageHeader, Pagination, SearchInput, StatCard, StatusBadge } from "@/components/shared/common";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle, Table } from "@/components/ui/card";
-import { Switch, Tabs } from "@/components/ui/controls";
+import { Switch } from "@/components/ui/controls";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { useStore } from "@/hooks/use-store";
@@ -22,6 +22,7 @@ import { findAccount } from "@/services/user.service";
 import type { Role, User } from "@/types";
 import { AdminBookingsView } from "./admin-bookings";
 import { BookingManager, paginate, TransactionTable } from "./tables";
+import { PaymentHistoryView } from "./payment-history";
 
 export function AdminOverview() {
   const { users, packages, bookings, transactions } = useStore();
@@ -194,31 +195,5 @@ export function AdminBookings() {
 }
 
 export function AdminTransactions() {
-  const { transactions, businesses } = useStore();
-  const [status, setStatus] = useState("all");
-  const [manager, setManager] = useState("");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
-  const list = transactions.filter((t) => (status === "all" || t.status === status) && (!manager || t.managerId === manager) && `${t.id} ${t.customerName}`.toLowerCase().includes(search.toLowerCase()));
-  const view = paginate(list, page);
-  const total = (s: string) => taka(transactions.filter((t) => t.status === s).reduce((n, t) => n + t.amount, 0));
-  return (
-    <div className="space-y-5">
-      <PageHeader title="Transactions" description="All payment attempts across the platform." />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total platform revenue" value={taka(revenue(transactions))} icon={Banknote} />
-        <StatCard label="Pending" value={total("pending")} icon={CalendarCheck} />
-        <StatCard label="Failed" value={total("failed")} icon={Trash2} />
-        <StatCard label="Refunded" value={total("refunded")} icon={CircleCheckBig} />
-      </div>
-      <TrendChart title="Revenue by month" type="bar" data={monthlyRevenue(transactions)} />
-      <div className="flex flex-wrap items-center gap-3">
-        <Tabs value={status} onChange={(v) => { setStatus(v); setPage(1); }} tabs={["all", "successful", "pending", "failed", "refunded"].map((v) => ({ value: v, label: titleCase(v) }))} />
-        <NativeSelect aria-label="Manager" className="w-auto" value={manager} onChange={(e) => { setManager(e.target.value); setPage(1); }}><option value="">All managers</option>{businesses.map((b) => <option key={b.managerId} value={b.managerId}>{b.name}</option>)}</NativeSelect>
-        <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Search ID or customer" className="basis-56" />
-      </div>
-      <TransactionTable showManager transactions={view.rows} />
-      <Pagination page={view.page} pages={view.pages} onPage={setPage} />
-    </div>
-  );
+  return <PaymentHistoryView audience="admin" />;
 }

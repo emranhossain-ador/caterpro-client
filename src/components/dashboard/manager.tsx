@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import { Banknote, CalendarCheck, CircleCheckBig, Clock, Hourglass, Inbox, Package, ReceiptText } from "lucide-react";
+import { Banknote, CalendarCheck, CircleCheckBig, Hourglass, Inbox, Package } from "lucide-react";
 import { StatusChart, TrendChart } from "@/components/charts/charts";
-import { EmptyState, PageHeader, StatCard, StatusBadge } from "@/components/shared/common";
-import { Card, CardTitle, Table } from "@/components/ui/card";
+import { PageHeader, StatCard } from "@/components/shared/common";
+import { Card, CardTitle } from "@/components/ui/card";
 import { useStore } from "@/hooks/use-store";
 import { monthlyRevenue, revenue, statusCounts, upcoming } from "@/lib/analytics";
 import { day, taka } from "@/lib/formatters";
@@ -12,6 +11,7 @@ import { BookingSchedule } from "./booking-schedule";
 import { ManagerBookingsView } from "./manager-bookings";
 import { ManagerEventsView } from "./manager-events";
 import { BookingTable, TransactionTable } from "./tables";
+import { PaymentHistoryView } from "./payment-history";
 import { UpcomingList } from "./upcoming";
 
 function useMine() {
@@ -72,27 +72,5 @@ export function ManagerCalendar() {
 }
 
 export function ManagerPayments() {
-  const { bookings, transactions } = useMine();
-  const awaiting = bookings.filter((b) => b.status === "completed" && b.paymentStatus === "unpaid");
-  const ok = transactions.filter((t) => t.status === "successful");
-  return (
-    <div className="space-y-5">
-      <PageHeader title="Payments and revenue" description="Read only. Payments are confirmed by the payment system, never by hand." />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard label="Total received" value={taka(revenue(transactions))} icon={Banknote} />
-        <StatCard label="Pending payments" value={taka(awaiting.reduce((n, b) => n + b.total, 0))} icon={Clock} />
-        <StatCard label="Successful transactions" value={ok.length} icon={ReceiptText} />
-      </div>
-      <Card className="min-w-0">
-        <CardTitle>Completed bookings awaiting payment</CardTitle>
-        {!awaiting.length ? <EmptyState title="All settled" text="No completed events are waiting for payment." /> : (
-          <Table>
-            <thead><tr><th>Booking</th><th>Customer</th><th>Event date</th><th>Amount</th><th>Status</th></tr></thead>
-            <tbody>{awaiting.map((b) => <tr key={b.id}><td><Link className="underline" href={`/booking/${b.id}`}>{b.id}</Link></td><td>{b.customerName}</td><td>{day(b.eventDate)}</td><td>{taka(b.total)}</td><td><StatusBadge status="unpaid" /></td></tr>)}</tbody>
-          </Table>
-        )}
-      </Card>
-      <TransactionTable transactions={transactions} />
-    </div>
-  );
+  return <PaymentHistoryView audience="manager" />;
 }
