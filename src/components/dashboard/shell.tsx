@@ -67,11 +67,12 @@ export function DashboardShell({ role, children }: { role: Role; children: React
   const nav = (inDrawer: boolean) => (
     <nav aria-label="Dashboard" className="flex flex-col gap-1">
       {NAV[role].map(([sub, label, Icon]) => {
+        const href = base + sub;
         const link = (
-          <Link key={sub} href={base + sub} aria-current={isActive(sub) ? "page" : undefined}
+          <a key={sub} href={href} aria-current={isActive(sub) ? "page" : undefined}
             className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors", isActive(sub) ? "bg-[#145c45] font-medium text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
             <Icon className="size-4.5" />{label}
-          </Link>
+          </a>
         );
         return inDrawer ? <DialogClose key={sub} asChild>{link}</DialogClose> : link;
       })}

@@ -1,80 +1,63 @@
-# CaterPro frontend
+# CaterPro Web
 
-Next.js (App Router) + TypeScript + Tailwind CSS v4 + shadcn-style components on Radix, integrated with the CaterPro Express API and Better Auth.
+**Project name:** CaterPro Web  
+**Purpose:** Customer-facing catering discovery and booking site, with customer, catering-manager, and administrator dashboards.  
+**Live URL:** `https://<your-production-domain>` — replace this with the production domain listed in Vercel → Project → Settings → Domains. The repository's local environment only defines `localhost`, so it does not contain a verified production hostname.
 
-## Run it
+## Key features
 
-Needs Node.js 20.9 or newer.
+- Browse published catering packages and categories; compare price-per-person and guest capacity.
+- Check package/date/time availability before submitting a booking request.
+- Customer, manager, and admin dashboards for bookings, schedules, payments, and notifications.
+- Manager and admin calendars backed by booking API data.
+- Post-completion Stripe Checkout, payment status, transaction details, and PDF invoices.
+- Better Auth sign-in, role-aware dashboard routing, profile updates, and password changes.
+- CaterPro Assistant recommends from published package data and answers booking/payment FAQs. Gemini runs on the API server when configured; the API has a catalog-based fallback.
+
+## Tech stack and npm packages
+
+- Next.js App Router, React, TypeScript, Tailwind CSS v4.
+- Authentication: `better-auth`, `@better-auth/mongo-adapter`.
+- UI and interaction: `radix-ui`, `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`, `motion`, `next-themes`, `sonner`.
+- Forms and validation: `react-hook-form`, `@hookform/resolvers`, `zod`.
+- Data and charts: `mongodb`, `date-fns`, `recharts`.
+- Tooling: `typescript`, `eslint`, `eslint-config-next`, `@tailwindcss/postcss`, `tailwindcss`, `@types/node`, `@types/react`, `@types/react-dom`.
+
+## Local development
+
+Requires Node.js 20.9 or newer.
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000
+npm run dev
 npm run typecheck
 npm run lint
 npm run build
 ```
 
-### Verification status
+Run commands from `web/`. API-backed features require the Express API running and the environment below configured. See the repository-root `AGENTS.md` for API commands and integration-test requirements.
 
-This code was written where npm installs were blocked. It was tested in a browser with small **stand-ins** for Next.js, Radix, React Hook Form, Recharts, Motion, Sonner, next-themes, date-fns and Lucide. `next build`, lint and a full type check **have not been run**. Run the commands above first. Photo URLs have not been checked either.
+## Web environment variables
 
-## Demo logins
+Set these in local `web/.env` and in Vercel Project Settings → Environment Variables. `NEXT_PUBLIC_*` values are included in the client build, so redeploy after changing them.
 
-On `/login`, use the Customer, Manager or Admin buttons, or `customer@caterpro.demo`, `manager@caterpro.demo`, `admin@caterpro.demo` with any password of 6+ characters. To reset the demo, clear the `caterpro-demo-v1` key in localStorage.
-
-## Routes
-
-| Area | Routes |
+| Variable | Purpose |
 | --- | --- |
-| Public | `/`, `/packages`, `/packages/[id]`, `/packages/[id]/book`, `/about`, `/contact`, `/booking/[id]`, `/payment/[bookingId]`, `/payment/result/[txnId]`, `/unauthorized`, `/not-found` |
-| Auth | `/login`, `/register` |
-| Customer (`/dashboard/customer`) | overview, `packages`, `bookings`, `bookings/[id]`, `profile`, `payments`, `wishlist` |
-| Manager (`/dashboard/manager`) | overview, `packages`, `packages/create`, `packages/[id]/edit`, `bookings`, `events`, `payments`, `profile`, `calendar` |
-| Admin (`/dashboard/admin`) | overview, `managers`, `customers`, `packages` (`?edit=id` to update), `categories`, `bookings`, `transactions` |
+| `NEXT_PUBLIC_BASE_URL` | Better Auth client base URL; use the web deployment origin. |
+| `NEXT_PUBLIC_API_URL` | Express API origin only, e.g. `https://api.example.com` (no `/api/v1` suffix). |
+| `MONGO_DB_URL` | MongoDB connection string for Better Auth. Server-only. |
+| `BETTER_AUTH_SECRET` | Better Auth signing/encryption secret. Server-only. |
+| `JWT_SECRET` | Signs short-lived API tokens; must exactly match `api/JWT_SECRET`. Server-only. |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional Google sign-in credentials. Server-only. |
+| `IMAGE_BB_URL` | Optional image-upload integration endpoint. |
 
-## Structure
+Never expose database credentials or secrets with a `NEXT_PUBLIC_` prefix. The API's CORS allowlist must also contain the web deployment origin (`WEB_BASE_URL` or `CORS_ORIGINS`).
 
-```
-src/
-  app/          routes: (public), (auth), dashboard/{customer,manager,admin}
-  components/   ui, shared, layout, navbar, footer, dashboard, packages, booking, forms, chat, charts
-  data/         mock-users, -packages (with menus), -bookings (events), -transactions, -categories, -content
-  hooks/        use-store.tsx (demo state, localStorage)
-  services/     package, booking, payment, user, assistant
-  lib/          utils, formatters, constants, analytics, mock-api, images
-  types/
-```
+## App structure
 
-## Packages
-
-Runtime: next, react, react-dom, radix-ui, class-variance-authority, clsx, tailwind-merge, lucide-react, motion, react-hook-form, @hookform/resolvers, zod, recharts, sonner, next-themes, date-fns.
-Dev: typescript, tailwindcss, @tailwindcss/postcss, eslint, eslint-config-next, @types/*.
-
-`components/ui` follows shadcn/ui conventions but was written by hand, because the shadcn CLI could not run. `components.json` is included, so `npx shadcn@latest add <name>` works; adding a component with an existing name would overwrite the local one.
-
-## Mock-only behaviour
-
-- Better Auth validates real sign-in sessions. Private Express API calls receive a short-lived server-signed JWT and enforce role and ownership checks.
-- Some dashboard areas and booking/payment flows still use browser-local mock state; they are not persisted by the API.
-- Payments are simulated. You choose success or failure; nothing is charged and no gateway is contacted.
-- Google login, password reset, newsletter and contact form send nothing.
-- Uploaded images are downscaled and kept as data URLs in localStorage.
-- The assistant is rule-based and answers from the listed packages.
-- Testimonials are labelled samples. Contact details are placeholders.
-
-## Connecting the backend
-
-| Replace | With |
-| --- | --- |
-| `services/user.service.ts`, `signIn`/`register` in the store | BetterAuth client and session |
-| `DashboardShell` guard | Next.js `proxy.ts` (middleware) plus role checks on every API route |
-| `queryPackages` | `GET /api/packages?search&category&maxPrice&sort&page` |
-| `createBooking` | `POST /api/bookings` with package ID and guest count; server computes the total |
-| `cancelBooking`, `respond`, `advanceEvent` | `PATCH /api/bookings/:id/...` with ownership and state checks |
-| `simulatePayment`, `recordPayment` | `POST /api/payments/init`, gateway redirect, verified webhook/IPN marks paid |
-| `savePackage`, `deletePackage`, category and user actions | REST endpoints in Express |
-| `ImageUpload` | Upload to object storage and keep the URL |
-| `askAssistant` | `POST /api/assistant` calling Gemini; the key stays on the server |
-| Contact and newsletter handlers | Email or CRM endpoints |
-
-For API authentication, set the same strong `JWT_SECRET` in both `api/.env` and the Next.js server environment (`web/.env`). The Next.js `/api/api-token` route validates the Better Auth session and signs short-lived API JWTs; the secret is server-only and must never use the `NEXT_PUBLIC_` prefix. Private API routes verify the JWT and enforce role and resource ownership. Public package/category reads remain unauthenticated.
+- `src/app/(public)/page.tsx`: public homepage; it loads popular categories and gallery data from the published API catalog.
+- `src/app/(public)/packages/`: package listings and detail/booking routes.
+- `src/app/dashboard/{customer,manager,admin}/`: role-specific dashboard routes.
+- `src/components/`: booking, dashboard, package, chat, shared and UI components.
+- `src/lib/api/`: typed clients for the Express API.
+- `src/proxy.ts`: Better Auth session and dashboard-role route guard. Express routes independently verify JWT and enforce roles/ownership.
