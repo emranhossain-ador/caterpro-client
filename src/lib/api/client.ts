@@ -70,7 +70,7 @@ async function getApiToken(forceRefresh = false): Promise<string> {
   return request;
 }
 
-async function sendRequest<T>(path: string, options: RequestInit | undefined, token?: string) {
+async function sendRequest(path: string, options: RequestInit | undefined, token?: string) {
   return fetch(`${apiBaseUrl()}/api/v1${path}`, {
     ...options,
     headers: {
@@ -81,28 +81,29 @@ async function sendRequest<T>(path: string, options: RequestInit | undefined, to
   });
 }
 
-export async function apiRequest<T>(path: string, options?: RequestInit): Promise<T> {
+/** Sends a request with the current API token, refreshing it once after a 401. */
+async function authorizedFetch(path: string, options?: RequestInit): Promise<Response> {
   const method = (options?.method ?? "GET").toUpperCase();
-  const publicRead = isPublicRead(path, method);
-
-  let res: Response;
-  if (publicRead) {
-    res = await sendRequest<T>(path, options);
-  } else {
-    if (typeof window === "undefined") {
-      throw new ApiRequestError(401, "Private API requests require a signed-in browser session");
-    }
-
-    let token = await getApiToken();
-    res = await sendRequest<T>(path, options, token);
-    if (res.status === 401) {
-      cachedToken = null;
-      tokenExpiresAt = 0;
-      token = await getApiToken(true);
-      res = await sendRequest<T>(path, options, token);
-    }
+  if (isPublicRead(path, method)) {
+    return sendRequest(path, options);
+  }
+  if (typeof window === "undefined") {
+    throw new ApiRequestError(401, "Private API requests require a signed-in browser session");
   }
 
+  let token = await getApiToken();
+  let res = await sendRequest(path, options, token);
+  if (res.status === 401) {
+    cachedToken = null;
+    tokenExpiresAt = 0;
+    token = await getApiToken(true);
+    res = await sendRequest(path, options, token);
+  }
+  return res;
+}
+
+export async function apiRequest<T>(path: string, options?: RequestInit): Promise<T> {
+  const res = await authorizedFetch(path, options);
   const json = (await res.json().catch(() => null)) as ApiEnvelope<T> | null;
   const message = json?.message ?? "Request failed";
 
@@ -111,4 +112,14 @@ export async function apiRequest<T>(path: string, options?: RequestInit): Promis
   }
 
   return json.data as T;
+}
+
+/** Downloads a binary API response (such as a PDF invoice) with authentication intact. */
+export async function apiDownload(path: string): Promise<Blob> {
+  const res = await authorizedFetch(path);
+  if (!res.ok) {
+    const json = (await res.json().catch(() => null)) as { message?: string } | null;
+    throw new ApiRequestError(res.status, json?.message ?? "Download failed");
+  }
+  return res.blob();
 }

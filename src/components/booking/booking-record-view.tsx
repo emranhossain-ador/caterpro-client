@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, CalendarDays, CircleCheckBig, Clock3, CreditCard, Download, Flag, MapPin, RefreshCw, ShieldAlert, Users } from "lucide-react";
+import { ArrowLeft, CalendarDays, CircleCheckBig, Clock3, CreditCard, Download, Flag, Loader2, MapPin, RefreshCw, ShieldAlert, Users } from "lucide-react";
+import { toast } from "sonner";
 import { EmptyState, StatusBadge } from "@/components/shared/common";
 import { SafeImage } from "@/components/shared/safe-image";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle, Skeleton } from "@/components/ui/card";
 import { useStore } from "@/hooks/use-store";
-import { ApiRequestError, getBookingById, type BookingRecord } from "@/lib/api";
+import { ApiRequestError, downloadBookingInvoice, getBookingById, type BookingRecord } from "@/lib/api";
 import { day, taka, timeRange, titleCase } from "@/lib/formatters";
 import type { Booking, Role } from "@/types";
 import { Timeline } from "./booking-view";
@@ -31,34 +32,33 @@ function menuCategoryLabel(category: string) {
   return MENU_CATEGORY_LABELS[category] ?? titleCase(category.toLowerCase());
 }
 
-const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) => ({
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  "\"": "&quot;",
-  "'": "&#39;",
-}[character] ?? character));
+function InvoiceDownloadButton({ booking }: { booking: BookingRecord }) {
+  const [downloading, setDownloading] = useState(false);
 
-function downloadInvoice(booking: BookingRecord) {
-  if (!booking.paymentTransactionId || !booking.paidAt) return;
-  const rows: [string, string][] = [
-    ["Booking", booking.bookingNumber],
-    ["Package", booking.packageSnapshot.name],
-    ["Customer", booking.contactInformation.name],
-    ["Event date", day(booking.eventDate)],
-    ["Transaction ID", booking.paymentTransactionId],
-    ["Payment date", day(booking.paidAt)],
-    ["Amount paid", taka(booking.totalAmount)],
-  ];
-  const tableRows = rows.map(([label, value]) => `<tr><th>${escapeHtml(label)}</th><td>${escapeHtml(value)}</td></tr>`).join("");
-  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Invoice ${escapeHtml(booking.bookingNumber)}</title><style>body{font:16px Arial,sans-serif;max-width:720px;margin:48px auto;color:#18372d}h1{color:#145c45}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{text-align:left;padding:14px;border-bottom:1px solid #ddd}th{width:35%;color:#52635d}.total{font-size:20px;font-weight:bold;margin-top:24px}@media print{body{margin:0 auto}}</style></head><body><h1>CaterPro · Payment invoice</h1><p>Payment received in full</p><table>${tableRows}</table><p class="total">Total paid: ${escapeHtml(taka(booking.totalAmount))}</p><p>Thank you for choosing CaterPro.</p></body></html>`;
-  const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = `invoice-${booking.bookingNumber}.html`;
-  anchor.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  async function download() {
+    setDownloading(true);
+    try {
+      const blob = await downloadBookingInvoice(booking._id);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `caterpro-invoice-${booking.bookingNumber}.pdf`;
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      toast.error("Invoice download failed", {
+        description: error instanceof ApiRequestError ? error.message : "Please try again.",
+      });
+    } finally {
+      setDownloading(false);
+    }
+  }
+
+  return (
+    <Button type="button" variant="outline" className="w-full" disabled={downloading} onClick={() => void download()}>
+      {downloading ? <><Loader2 className="animate-spin" /> Preparing PDF…</> : <><Download /> Download Invoice (PDF)</>}
+    </Button>
+  );
 }
 
 function IssueBadge({ booking }: { booking: BookingRecord }) {
@@ -254,7 +254,7 @@ export function BookingRecordView({ id }: { id: string }) {
                   <div className="flex justify-between gap-2"><dt className="text-muted-foreground">Transaction ID</dt><dd className="break-all text-right">{booking.paymentTransactionId ?? "—"}</dd></div>
                   <div className="flex justify-between gap-2"><dt className="text-muted-foreground">Payment date</dt><dd>{booking.paidAt ? day(booking.paidAt) : "—"}</dd></div>
                 </dl>
-                <Button type="button" variant="outline" className="w-full" disabled={!booking.paymentTransactionId || !booking.paidAt} onClick={() => downloadInvoice(booking)}><Download /> Download Invoice</Button>
+                <InvoiceDownloadButton booking={booking} />
               </div>
             )}
           </Card>
