@@ -23,7 +23,7 @@ export function ManagerProfileView() {
         </div>
 
         <div className="min-w-0 space-y-6 lg:col-span-6">
-          <ManagerInfoForm user={user} />
+          <ManagerInfoForm user={user} title="Manager information" />
           <ChangePasswordForm />
         </div>
       </div>

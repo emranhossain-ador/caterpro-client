@@ -151,7 +151,10 @@ export function CustomerBookingsView() {
                 <article key={booking._id} className="overflow-hidden rounded-2xl border bg-card">
                   <div className="relative aspect-[16/7] overflow-hidden">
                     <SafeImage src={booking.packageSnapshot.images[0] ?? ""} alt={booking.packageSnapshot.name} />
-                    <div className="absolute top-3 left-3 flex flex-wrap gap-2"><StatusBadge status={booking.bookingStatus.toLowerCase()} /><StatusBadge status={booking.paymentStatus.toLowerCase()} /></div>
+                    <div className="absolute top-3 left-3 flex flex-wrap gap-2">
+                      <StatusBadge status={booking.bookingStatus.toLowerCase()} />
+                      <StatusBadge status={booking.paymentStatus.toLowerCase()} />
+                    </div>
                   </div>
                   <div className="space-y-4 p-4 sm:p-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">

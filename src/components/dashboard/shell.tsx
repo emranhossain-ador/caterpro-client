@@ -19,7 +19,7 @@ type Item = [string, string, React.ElementType];
 const NAV: Record<Role, Item[]> = {
   customer: [["", "Overview", LayoutDashboard], ["/packages", "Explore Packages", Package], ["/bookings", "My Bookings", CalendarCheck], ["/payments", "Payment History", CreditCard], ["/wishlist", "Saved Packages", Heart], ["/profile", "Profile", UserRound]],
   manager: [["", "Overview", LayoutDashboard], ["/packages", "Packages", Package], ["/menu-items", "Menu Items", UtensilsCrossed], ["/bookings", "Booking Requests", CalendarCheck], ["/events", "Events", PanelsTopLeft], ["/calendar", "Calendar", CalendarDays], ["/payments", "Payments & Revenue", CreditCard], ["/profile", "Business Profile", Store]],
-  admin: [["", "Overview", LayoutDashboard], ["/managers", "Managers", UserCog], ["/customers", "Customers", Users], ["/packages", "Packages", Package], ["/categories", "Categories", Tags], ["/bookings", "Bookings", CalendarCheck], ["/calendar", "Calendar", CalendarDays], ["/transactions", "Transactions", ReceiptText]],
+  admin: [["", "Overview", LayoutDashboard], ["/managers", "Managers", UserCog], ["/customers", "Customers", Users], ["/packages", "Packages", Package], ["/categories", "Categories", Tags], ["/bookings", "Bookings", CalendarCheck], ["/calendar", "Calendar", CalendarDays], ["/transactions", "Transactions", ReceiptText], ["/profile", "Profile", UserRound]],
 };
 
 /** Client-side demo guard only. Real protection belongs in middleware and on the API. */

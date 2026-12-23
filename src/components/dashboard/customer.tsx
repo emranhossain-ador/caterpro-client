@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { CalendarCheck, CalendarClock, CircleCheckBig, Clock, Users, Wallet } from "lucide-react";
 import { StatusChart } from "@/components/charts/charts";
-import { ProfileForm } from "@/components/forms/profile-forms";
+import { AccountProfileView } from "./account-profile-view";
 import { PackageCard, WishButton } from "@/components/packages/package-card";
 import { EmptyState, PageHeader, StatCard } from "@/components/shared/common";
 import { SafeImage } from "@/components/shared/safe-image";
@@ -150,5 +150,5 @@ export function Wishlist() {
 
 export function CustomerProfile() {
   const { user } = useMine();
-  return <><PageHeader title="Profile" description="Your account details." /><ProfileForm user={user} /></>;
+  return <AccountProfileView user={user} title="Customer profile" description="Update your personal information and account password." />;
 }

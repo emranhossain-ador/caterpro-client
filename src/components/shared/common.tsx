@@ -42,10 +42,10 @@ export function Avatar({ name, src, className }: { name: string; src?: string; c
 }
 
 const TONES: Record<string, string> = {
-  gold: "bg-gold/15 text-gold-ink",
-  green: "bg-primary/12 text-primary",
-  red: "bg-danger/12 text-danger",
-  gray: "bg-muted text-muted-foreground",
+  gold: "bg-gold text-white",
+  green: "bg-primary text-white",
+  red: "bg-red-500 text-white",
+  gray: "bg-gray-500 text-white",
 };
 const TONE_FOR: Record<string, string> = {
   pending: "gold", preparation: "gold", in_progress: "gold", unpaid: "gray", cancelled: "gray", refunded: "gray",
