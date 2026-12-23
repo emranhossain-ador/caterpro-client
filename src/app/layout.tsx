@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DM_Sans, Playfair_Display } from "next/font/google";
+import logo from "@/assets/images/logo.svg";
 import { Providers } from "@/components/layout/providers";
 import "./globals.css";
 import "./animations.css";
@@ -10,6 +11,10 @@ const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-playfa
 export const metadata: Metadata = {
   title: { default: "CaterPro – Catering Service Management", template: "%s | CaterPro" },
   description: "Discover catering packages, book events and manage your catering business.",
+  icons: {
+    icon: [{ url: logo.src, type: "image/svg+xml" }],
+    shortcut: logo.src,
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

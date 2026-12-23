@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useTheme } from "next-themes";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight, Moon, Search, Sun } from "lucide-react";
@@ -28,29 +29,86 @@ export function Logo({ className }: { className?: string }) {
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   useEffect(() => setMounted(true), []);
   const dark = mounted && resolvedTheme === "dark";
+
+  function toggleTheme() {
+    const nextTheme = dark ? "light" : "dark";
+    const root = document.documentElement;
+    const rect = buttonRef.current?.getBoundingClientRect();
+    const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+    const y = rect ? rect.top + rect.height / 2 : 48;
+    const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    const transitionDocument = document as Document & {
+      startViewTransition?: (callback: () => void) => { finished: Promise<void> };
+    };
+
+    if (!transitionDocument.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setTheme(nextTheme);
+      return;
+    }
+
+    root.style.setProperty("--theme-reveal-x", `${x}px`);
+    root.style.setProperty("--theme-reveal-y", `${y}px`);
+    root.style.setProperty("--theme-reveal-radius", `${radius}px`);
+    root.dataset.themeTransition = nextTheme;
+
+    const transition = transitionDocument.startViewTransition(() => {
+      flushSync(() => setTheme(nextTheme));
+    });
+    void transition.finished.finally(() => {
+      delete root.dataset.themeTransition;
+      root.style.removeProperty("--theme-reveal-x");
+      root.style.removeProperty("--theme-reveal-y");
+      root.style.removeProperty("--theme-reveal-radius");
+    }).catch(() => undefined);
+  }
+
   return (
     <Button
+      ref={buttonRef}
       variant="outline"
       size="icon"
       aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
       title={dark ? "Switch to light theme" : "Switch to dark theme"}
-      onClick={() => setTheme(dark ? "light" : "dark")}
-      className="size-10 rounded-full border-primary/20 bg-card text-primary shadow-sm transition-all duration-300 hover:scale-105 hover:border-primary/45 hover:bg-primary/10 hover:shadow-md active:scale-95"
+      onClick={toggleTheme}
+      className={cn(
+        "relative size-9 overflow-hidden rounded-full border bg-card shadow-sm transition-all duration-300 hover:scale-110 hover:shadow-md active:scale-95",
+        dark
+          ? "border-gold/40 text-gold shadow-[inset_0_1px_0_rgb(255_255_255/6%),0_4px_14px_-6px_rgb(242_177_66/50%)] hover:border-gold/70"
+          : "border-primary/20 text-primary hover:border-primary/45 hover:bg-primary/5",
+      )}
     >
+      <motion.span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-full blur-[6px]"
+        animate={{ opacity: dark ? 0.55 : 0.12, scale: dark ? 1.15 : 0.78 }}
+        transition={{ duration: 0.3, ease: "easeOut" }}
+        style={{
+          background: dark
+            ? "radial-gradient(circle at center, color-mix(in oklch, var(--amber) 62%, transparent), transparent 72%)"
+            : "radial-gradient(circle at center, color-mix(in oklch, var(--primary) 45%, transparent), transparent 72%)",
+        }}
+      />
       <AnimatePresence mode="wait" initial={false}>
         <motion.span
           key={dark ? "sun" : "moon"}
           initial={{ opacity: 0, scale: 0.45, rotate: -70 }}
           animate={{ opacity: 1, scale: 1, rotate: 0 }}
           exit={{ opacity: 0, scale: 0.45, rotate: 70 }}
-          transition={{ duration: 0.22, ease: "easeOut" }}
-          className="grid place-items-center"
+          transition={{ duration: 0.24, ease: "easeOut" }}
+          className="relative z-10 grid place-items-center"
         >
-          {dark ? <Sun className="size-4.5" /> : <Moon className="size-4.5" />}
+          {dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
         </motion.span>
       </AnimatePresence>
+      <motion.span
+        aria-hidden="true"
+        className="pointer-events-none absolute right-[6px] top-[6px] z-10 size-[3px] rounded-full bg-gold"
+        animate={{ opacity: dark ? 1 : 0, scale: dark ? 1 : 0 }}
+        transition={{ duration: 0.2 }}
+      />
     </Button>
   );
 }
