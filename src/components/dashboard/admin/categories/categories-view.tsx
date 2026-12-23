@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { PageHeader, SearchInput } from "@/components/shared/common";
 import { Button } from "@/components/ui/button";
 import {
@@ -68,13 +68,13 @@ export function CategoriesView() {
     try {
       await deleteCategory(category._id);
       setCategories((prev) => prev.filter((item) => item._id !== category._id));
-      toast.success("Category deleted", { description: category.name });
+      toast.success("Category deleted");
     } catch (err) {
       const message =
         err instanceof ApiRequestError
           ? err.message
           : "Unable to reach the API. Please try again.";
-      toast.error("Could not delete category", { description: message });
+      toast.error("Could not delete category");
     }
   }
 
@@ -91,7 +91,7 @@ export function CategoriesView() {
         err instanceof ApiRequestError
           ? err.message
           : "Unable to reach the API. Please try again.";
-      toast.error("Could not update status", { description: message });
+      toast.error("Could not update status");
     } finally {
       setBusyId(null);
     }

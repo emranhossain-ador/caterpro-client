@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { PackageForm } from "@/components/forms/package-form";
 import { ConfirmDialog, EmptyState, PageHeader, Pagination, SearchInput, StatusBadge } from "@/components/shared/common";
 import { SafeImage } from "@/components/shared/safe-image";

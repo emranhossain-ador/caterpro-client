@@ -164,6 +164,53 @@
   }
 }
 
+@keyframes dashboard-loader-orbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes dashboard-loader-orbit-reverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes dashboard-loader-progress {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(260%); }
+}
+
+@keyframes dashboard-loader-pulse {
+  0%, 100% { transform: scale(0.82); opacity: 0.55; }
+  50% { transform: scale(1.2); opacity: 1; }
+}
+
+.dashboard-loader-aura {
+  position: absolute;
+  width: min(65vw, 36rem);
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  filter: blur(80px);
+  pointer-events: none;
+  opacity: 0.14;
+}
+.dashboard-loader-aura-one {
+  top: -28%;
+  left: -18%;
+  background: var(--primary);
+}
+.dashboard-loader-aura-two {
+  right: -20%;
+  bottom: -34%;
+  background: var(--gold);
+  opacity: 0.12;
+}
+.dashboard-loader-orbit { animation: dashboard-loader-orbit 1.8s linear infinite; }
+.dashboard-loader-orbit-reverse { animation: dashboard-loader-orbit-reverse 2.8s linear infinite; }
+.dashboard-loader-pulse { animation: dashboard-loader-pulse 1.6s ease-in-out infinite; }
+.dashboard-loader-progress {
+  animation: dashboard-loader-progress 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }

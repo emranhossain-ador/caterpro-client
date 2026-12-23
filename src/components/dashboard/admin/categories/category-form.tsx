@@ -4,7 +4,7 @@ import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { z } from "zod";
 import { ImageUrlField, isImageUrl, isPageLink } from "@/components/forms/image-url-field";
 import { Field } from "@/components/shared/common";
@@ -82,7 +82,7 @@ export function CategoryForm({ category, onSuccess, onCancel }: CategoryFormProp
         setFormError(message);
       }
 
-      toast.error(isEdit ? "Could not update category" : "Could not create category", { description: message });
+      toast.error(isEdit ? "Could not update category" : "Could not create category");
     }
   });
 

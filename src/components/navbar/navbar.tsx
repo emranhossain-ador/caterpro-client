@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LayoutDashboard, LogOut, Menu } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { Avatar, Logo, ThemeToggle } from "@/components/shared/common";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogTrigger } from "@/components/ui/dialog";

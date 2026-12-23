@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus, RefreshCw } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { EmptyState, PageHeader, Pagination, SearchInput } from "@/components/shared/common";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle, Skeleton } from "@/components/ui/card";
@@ -119,7 +119,7 @@ export function MenuItemsView() {
         err instanceof ApiRequestError
           ? err.message
           : "Unable to reach the API. Please try again.";
-      toast.error("Could not update availability", { description: message });
+      toast.error("Could not update availability");
     } finally {
       setBusyId(null);
     }
@@ -130,13 +130,13 @@ export function MenuItemsView() {
     try {
       await deleteMenuItem(item._id);
       setItems((prev) => prev.filter((row) => row._id !== item._id));
-      toast.success("Menu item deleted", { description: item.name });
+      toast.success("Menu item deleted");
     } catch (err) {
       const message =
         err instanceof ApiRequestError
           ? err.message
           : "Unable to reach the API. Please try again.";
-      toast.error("Could not delete menu item", { description: message });
+      toast.error("Could not delete menu item");
     } finally {
       setBusyId(null);
     }

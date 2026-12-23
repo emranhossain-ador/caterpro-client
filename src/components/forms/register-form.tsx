@@ -6,7 +6,7 @@ import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { ArrowRight, Check, Loader2, Sparkles } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { z } from "zod";
 import { Field } from "@/components/shared/common";
 import { Button } from "@/components/ui/button";
@@ -95,7 +95,7 @@ export function RegisterForm() {
           const message =
             err instanceof Error ? err.message : "Could not upload profile photo.";
           setFormError(message);
-          toast.error("Avatar upload failed", { description: message });
+          toast.error("Avatar upload failed");
           return;
         } finally {
           setUploadingAvatar(false);
@@ -120,21 +120,18 @@ export function RegisterForm() {
         } else {
           setFormError(message);
         }
-        toast.error("Registration failed", { description: message });
+        toast.error("Registration failed");
         return;
       }
 
-      toast.success("Account created successfully!", {
-        description: `Welcome to CaterPro, ${values.name.split(" ")[0]}! Your customer account is ready.`,
-        duration: 5000,
-      });
+      toast.success("Account created successfully!", { autoClose: 5000 });
 
       router.push(HOME_FOR.customer);
       router.refresh();
     } catch {
       const message = "Unable to complete registration. Please try again.";
       setFormError(message);
-      toast.error("Registration failed", { description: message });
+      toast.error("Registration failed");
     }
   });
 

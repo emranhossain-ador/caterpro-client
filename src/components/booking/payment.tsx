@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { CircleCheckBig, CircleX, CreditCard, LoaderCircle, Lock, RefreshCw } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { EmptyState, StatusBadge } from "@/components/shared/common";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle, Skeleton } from "@/components/ui/card";
@@ -80,7 +80,7 @@ export function Checkout({ bookingId }: { bookingId: string }) {
     } catch (requestError) {
       const message = requestError instanceof Error ? requestError.message : "Payment could not start. Please try again.";
       setError(message);
-      toast.error("Unable to start payment", { description: message });
+      toast.error("Unable to start payment");
       setCreating(false);
     }
   }

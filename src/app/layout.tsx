@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DM_Sans, Playfair_Display } from "next/font/google";
 import logo from "@/assets/images/logo.svg";
 import { Providers } from "@/components/layout/providers";
+import "react-toastify/dist/ReactToastify.css";
 import "./globals.css";
 import "./animations.css";
 

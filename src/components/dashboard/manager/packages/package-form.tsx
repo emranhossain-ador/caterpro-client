@@ -4,7 +4,7 @@ import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { z } from "zod";
 import { isImageUrl, isPageLink } from "@/components/forms/image-url-field";
 import { MultiImageUrlField } from "@/components/forms/multi-image-url-field";
@@ -165,9 +165,7 @@ export function PackageForm({ categories, menuItems, managerId, initial, onSucce
         setFormError(message);
       }
 
-      toast.error(isEdit ? "Could not update package" : "Could not create package", {
-        description: message,
-      });
+      toast.error(isEdit ? "Could not update package" : "Could not create package");
     }
   });
 

@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { ArrowRight, Loader2, ShieldCheck } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { z } from "zod";
 import { Field } from "@/components/shared/common";
 import { Button } from "@/components/ui/button";
@@ -87,9 +87,7 @@ export function LoginForm({ next }: { next?: string }) {
           ? rawRole
           : "customer";
 
-      toast.success("Welcome back!", {
-        description: `Signed in as ${data?.user?.name || email}.`,
-      });
+      toast.success("Welcome back!");
 
       router.push(safeNext(role));
       router.refresh();

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { Check, KeyRound, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { z } from "zod";
 import { PasswordInput, fieldInvalid } from "@/components/forms/auth-field-helpers";
 import { Field } from "@/components/shared/common";
@@ -52,17 +52,15 @@ export function ChangePasswordForm() {
         const message = error.message || "Could not update your password.";
         if (/current|invalid|incorrect/i.test(message)) setError("currentPassword", { message: "Current password is incorrect." });
         else setFormError(message);
-        toast.error("Password change failed", { description: message });
+        toast.error("Password change failed");
         return;
       }
       reset();
-      toast.success("Password updated", {
-        description: revokeOtherSessions ? "Your password changed and other sessions were signed out." : "Your password has been updated.",
-      });
+      toast.success("Password updated");
     } catch {
       const message = "Unable to reach the authentication server. Please try again.";
       setFormError(message);
-      toast.error("Password change failed", { description: message });
+      toast.error("Password change failed");
     }
   });
 

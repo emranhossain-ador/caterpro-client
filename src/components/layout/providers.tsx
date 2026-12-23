@@ -1,18 +1,16 @@
 "use client";
 
 import { ThemeProvider, useTheme } from "next-themes";
-import { Toaster } from "sonner";
+import { ToastContainer, Zoom } from "react-toastify";
 import { StoreProvider } from "@/hooks/use-store";
 
-function ThemedToaster() {
+function ThemedToastContainer() {
   const { resolvedTheme } = useTheme();
   return (
-    <Toaster
+    <ToastContainer
       position="top-center"
-      richColors
-      closeButton
-      duration={4500}
       theme={resolvedTheme === "dark" ? "dark" : "light"}
+      transition={Zoom}
     />
   );
 }
@@ -20,8 +18,10 @@ function ThemedToaster() {
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-      <StoreProvider>{children}</StoreProvider>
-      <ThemedToaster />
+      <StoreProvider>
+        {children}
+        <ThemedToastContainer />
+      </StoreProvider>
     </ThemeProvider>
   );
 }

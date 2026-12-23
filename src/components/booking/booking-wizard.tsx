@@ -6,7 +6,7 @@ import { addDays, format } from "date-fns";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { Check, CircleCheckBig, CircleX, Loader2, TriangleAlert, Users } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { z } from "zod";
 import { EmptyState, Field } from "@/components/shared/common";
 import { SafeImage } from "@/components/shared/safe-image";
@@ -240,7 +240,7 @@ function BookingForm({ pkg, user }: { pkg: CateringPackageDetails; user: NonNull
       setScheduleState("loaded");
       setAvailability({ status: "unavailable", message: "This package is already booked for the selected date and time. Please choose another date or time." });
       setConfirmation(booking);
-      toast.success("Booking request sent", { description: `Request ${booking.bookingNumber} is pending manager response.` });
+      toast.success("Booking request sent");
     } catch (error) {
       const message = error instanceof ApiRequestError
         ? error.message
@@ -251,7 +251,7 @@ function BookingForm({ pkg, user }: { pkg: CateringPackageDetails; user: NonNull
         setStep(1);
       }
       setFormError(message);
-      toast.error("Booking request failed", { description: message });
+      toast.error("Booking request failed");
     }
   });
 
@@ -321,7 +321,7 @@ function BookingForm({ pkg, user }: { pkg: CateringPackageDetails; user: NonNull
                     <p className="rounded-xl border bg-muted px-3.5 py-2.5 text-xs text-muted-foreground">Loading reserved times for this date…</p>
                   )}
                   {scheduleState === "loaded" && reservedSlots.length === 0 && (
-                    <p className="rounded-xl border border-primary/25 bg-primary/5 px-3.5 py-2.5 text-xs text-primary">No times are currently reserved for this package on this date.</p>
+                    <p className="rounded-xl border border-emerald-500/40 bg-emerald-500/5 px-3.5 py-2.5 text-xs text-emerald-500">No times are currently reserved for this package on this date.</p>
                   )}
                   {scheduleState === "loaded" && reservedSlots.length > 0 && (
                     <div className="rounded-xl border border-danger/25 bg-danger/5 p-3">
@@ -333,7 +333,7 @@ function BookingForm({ pkg, user }: { pkg: CateringPackageDetails; user: NonNull
                           </li>
                         ))}
                       </ul>
-                      <p className="mt-2 text-[11px] text-muted-foreground">Choose a different time. Preparation and cleanup buffers are also checked.</p>
+                      <p className="mt-2 text-[11px] text-danger">Choose a different time. Preparation and cleanup buffers are also checked.</p>
                     </div>
                   )}
                   {scheduleState === "error" && (
@@ -359,7 +359,7 @@ function BookingForm({ pkg, user }: { pkg: CateringPackageDetails; user: NonNull
                     </p>
                   )}
                   {availability.status === "available" && (
-                    <p className="flex items-start gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2.5 text-sm text-primary">
+                    <p className="flex items-start gap-2 rounded-xl border border-emerald-400/40 bg-emerald-400/10 px-3.5 py-2.5 text-sm text-emerald-500">
                       <CircleCheckBig className="mt-0.5 size-4 shrink-0" />
                       <span><strong>Package Available</strong><span className="block text-xs">{availability.message}</span></span>
                     </p>

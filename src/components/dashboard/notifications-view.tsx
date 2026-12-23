@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Bell, BellOff, CheckCheck, RefreshCw } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { EmptyState, PageHeader, Pagination } from "@/components/shared/common";
 import { Button } from "@/components/ui/button";
 import { Card, Skeleton } from "@/components/ui/card";
@@ -81,9 +81,7 @@ export function NotificationsView() {
       } : current);
       toast.success("All notifications marked as read");
     } catch (requestError) {
-      toast.error("Could not mark notifications as read", {
-        description: requestError instanceof ApiRequestError ? requestError.message : "Please try again.",
-      });
+      toast.error("Could not mark notifications as read");
     } finally {
       setBusy(false);
     }
@@ -99,9 +97,7 @@ export function NotificationsView() {
         unreadCount: Math.max(0, current.unreadCount - 1),
       } : current);
     } catch (requestError) {
-      toast.error("Could not mark the notification as read", {
-        description: requestError instanceof ApiRequestError ? requestError.message : "Please try again.",
-      });
+      toast.error("Could not mark the notification as read");
     }
   }
 

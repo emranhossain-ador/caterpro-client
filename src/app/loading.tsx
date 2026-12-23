@@ -1,5 +1,11 @@
-import { Skeleton } from "@/components/ui/card";
+import { DashboardLoader } from "@/components/dashboard/dashboard-loader";
 
+/** Full-screen responsive fallback while any route segment is loading. */
 export default function Loading() {
-  return <div className="container-page space-y-4 py-10" aria-busy="true"><Skeleton className="h-10 w-64" /><Skeleton className="h-72" /><span className="sr-only">Loading</span></div>;
+  return (
+    <DashboardLoader
+      title="Preparing your CaterPro experience"
+      message="Loading packages, bookings and event details…"
+    />
+  );
 }

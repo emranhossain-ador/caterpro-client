@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus, RefreshCw } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { EmptyState, PageHeader, Pagination } from "@/components/shared/common";
 import { Button } from "@/components/ui/button";
 import { Card, Skeleton } from "@/components/ui/card";
@@ -106,7 +106,7 @@ export function PackagesView({ mode = "manager" }: { mode?: PackagesViewMode }) 
       setPackages((prev) => prev.map((item) => (item._id === updated._id ? updated : item)));
       toast.success(success);
     } catch (err) {
-      toast.error("Could not update package", { description: message(err) });
+      toast.error("Could not update package");
     } finally {
       setBusyId(null);
     }
@@ -129,9 +129,9 @@ export function PackagesView({ mode = "manager" }: { mode?: PackagesViewMode }) 
     try {
       await deleteCateringPackage(pkg._id);
       setPackages((prev) => prev.filter((item) => item._id !== pkg._id));
-      toast.success("Package deleted", { description: pkg.name });
+      toast.success("Package deleted");
     } catch (err) {
-      toast.error("Could not delete package", { description: message(err) });
+      toast.error("Could not delete package");
     }
   }
 

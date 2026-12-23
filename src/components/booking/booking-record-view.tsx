@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, CalendarDays, CircleCheckBig, Clock3, CreditCard, Download, Flag, Loader2, MapPin, RefreshCw, ShieldAlert, Users } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { EmptyState, StatusBadge } from "@/components/shared/common";
 import { SafeImage } from "@/components/shared/safe-image";
 import { Button } from "@/components/ui/button";
@@ -46,9 +46,7 @@ function InvoiceDownloadButton({ booking }: { booking: BookingRecord }) {
       anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
-      toast.error("Invoice download failed", {
-        description: error instanceof ApiRequestError ? error.message : "Please try again.",
-      });
+      toast.error("Invoice download failed");
     } finally {
       setDownloading(false);
     }

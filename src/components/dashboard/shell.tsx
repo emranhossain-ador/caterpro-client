@@ -6,8 +6,8 @@ import { useEffect } from "react";
 import { Bell, BellOff, BellRing, CalendarDays, CalendarCheck, CreditCard, Heart, LayoutDashboard, Menu, Package, PanelsTopLeft, ReceiptText, Store, Tags, UserRound, Users, UserCog, UtensilsCrossed } from "lucide-react";
 import { ProfileMenu } from "@/components/navbar/navbar";
 import { Logo, ThemeToggle } from "@/components/shared/common";
+import { DashboardLoader } from "@/components/dashboard/dashboard-loader";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/card";
 import { Dialog, DialogClose, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useStore } from "@/hooks/use-store";
@@ -61,7 +61,7 @@ export function DashboardShell({ role, children }: { role: Role; children: React
   }, [ready, user, role, router]);
 
   if (!ready || !user || user.role !== role)
-    return <div className="space-y-4 p-6" aria-busy="true"><Skeleton className="h-10 w-48" /><Skeleton className="h-32" /><Skeleton className="h-64" /><span className="sr-only">Loading dashboard</span></div>;
+    return <DashboardLoader title="Securing your dashboard" message="Checking your account and loading your workspace…" />;
 
   const isActive = (sub: string) => (sub ? path.startsWith(base + sub) : path === base);
   const nav = (inDrawer: boolean) => (

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo } from "react";
 import { Camera, Loader2, Trash2, UploadCloud, UserRound } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -69,16 +69,12 @@ export function AvatarUpload({
     if (!selected) return;
 
     if (!ALLOWED_TYPES.has(selected.type)) {
-      toast.error("Unsupported file format", {
-        description: "Please upload a JPG, PNG, WebP, or GIF image.",
-      });
+      toast.error("Unsupported file format");
       return;
     }
 
     if (selected.size > MAX_BYTES) {
-      toast.error("Image is too large", {
-        description: "Profile photo must be smaller than 5 MB.",
-      });
+      toast.error("Image is too large");
       return;
     }
 

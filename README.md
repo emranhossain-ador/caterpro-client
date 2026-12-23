@@ -18,7 +18,7 @@
 
 - Next.js App Router, React, TypeScript, Tailwind CSS v4.
 - Authentication: `better-auth`, `@better-auth/mongo-adapter`.
-- UI and interaction: `radix-ui`, `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`, `motion`, `next-themes`, `sonner`.
+- UI and interaction: `radix-ui`, `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`, `motion`, `next-themes`, `react-toastify`.
 - Forms and validation: `react-hook-form`, `@hookform/resolvers`, `zod`.
 - Data and charts: `mongodb`, `date-fns`, `recharts`.
 - Tooling: `typescript`, `eslint`, `eslint-config-next`, `@tailwindcss/postcss`, `tailwindcss`, `@types/node`, `@types/react`, `@types/react-dom`.

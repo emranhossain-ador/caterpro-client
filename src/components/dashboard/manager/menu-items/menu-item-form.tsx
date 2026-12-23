@@ -4,7 +4,7 @@ import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { z } from "zod";
 import { ImageUrlField, isImageUrl, isPageLink } from "@/components/forms/image-url-field";
 import { Field } from "@/components/shared/common";
@@ -92,9 +92,7 @@ export function MenuItemForm({
         ? await updateMenuItem(initial!._id, payload)
         : await createMenuItem({ manager: managerId, ...payload });
 
-      toast.success(isEdit ? "Menu item updated!" : "Menu item created!", {
-        description: saved.name,
-      });
+      toast.success(isEdit ? "Menu item updated!" : "Menu item created!");
       onSuccess(saved);
     } catch (err) {
       const message =
@@ -102,9 +100,7 @@ export function MenuItemForm({
           ? err.message
           : "Unable to reach the API. Please try again.";
       setFormError(message);
-      toast.error(isEdit ? "Could not update menu item" : "Could not create menu item", {
-        description: message,
-      });
+      toast.error(isEdit ? "Could not update menu item" : "Could not create menu item");
     }
   });
 

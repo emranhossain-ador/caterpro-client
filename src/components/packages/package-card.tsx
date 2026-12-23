@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Heart, Users } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { SafeImage } from "@/components/shared/safe-image";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/hooks/use-store";
@@ -34,9 +34,7 @@ export function WishButton({ id, className }: { id: string; className?: string }
       await toggleWish(user.id, id);
       toast.success(saved ? "Removed from saved packages" : "Package saved");
     } catch (error) {
-      toast.error(saved ? "Could not remove package" : "Could not save package", {
-        description: error instanceof Error ? error.message : "Please try again.",
-      });
+      toast.error(saved ? "Could not remove package" : "Could not save package");
     } finally {
       setSaving(false);
     }

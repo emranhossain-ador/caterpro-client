@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, Clock3, MapPin, RefreshCw, Users } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { EmptyState, PageHeader, Pagination, SearchInput, StatusBadge } from "@/components/shared/common";
 import { SafeImage } from "@/components/shared/safe-image";
 import { Button } from "@/components/ui/button";
@@ -77,11 +77,9 @@ export function CustomerBookingsView() {
       const cancelled = await cancelBooking(cancelBookingCandidate._id);
       setBookings((current) => current.map((booking) => booking._id === cancelled._id ? cancelled : booking));
       setCancelBookingCandidate(null);
-      toast.success("Booking request cancelled", { description: cancelled.bookingNumber });
+      toast.success("Booking request cancelled");
     } catch (requestError) {
-      toast.error("Could not cancel booking", {
-        description: requestError instanceof ApiRequestError ? requestError.message : "Please try again.",
-      });
+      toast.error("Could not cancel booking");
     } finally {
       setBusyId(null);
     }
@@ -94,11 +92,9 @@ export function CustomerBookingsView() {
       await deleteBookingFromCustomerHistory(removeBookingCandidate._id);
       setBookings((current) => current.filter((booking) => booking._id !== removeBookingCandidate._id));
       setRemoveBookingCandidate(null);
-      toast.success("Booking removed", { description: "This booking has been removed from your history." });
+      toast.success("Booking removed");
     } catch (requestError) {
-      toast.error("Could not remove booking", {
-        description: requestError instanceof ApiRequestError ? requestError.message : "Please try again.",
-      });
+      toast.error("Could not remove booking");
     } finally {
       setBusyId(null);
     }

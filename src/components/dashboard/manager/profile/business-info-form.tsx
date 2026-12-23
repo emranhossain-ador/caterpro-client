@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { Building2, Image as ImageIcon, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { z } from "zod";
 import { Field } from "@/components/shared/common";
 import { SafeImage } from "@/components/shared/safe-image";
@@ -165,19 +165,14 @@ export function BusinessInfoForm({ user }: BusinessInfoFormProps) {
         /* ignore storage errors */
       }
 
-      toast.success(
-        profileId ? "Business profile updated!" : "Business profile created!",
-        {
-          description: `${saved.businessName} has been saved.`,
-        },
-      );
+      toast.success(profileId ? "Business profile updated!" : "Business profile created!");
     } catch (err) {
       const message =
         err instanceof ApiRequestError
           ? err.message
           : "Unable to reach the server. Please try again.";
       setFormError(message);
-      toast.error("Could not save business profile", { description: message });
+      toast.error("Could not save business profile");
     }
   });
 

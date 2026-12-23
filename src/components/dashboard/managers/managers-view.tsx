@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { PageHeader, Pagination, SearchInput } from "@/components/shared/common";
 import { titleCase } from "@/lib/formatters";
 import type { Role } from "@/types";
@@ -115,9 +115,7 @@ export function ManagersView() {
           });
 
       if (result.error) {
-        toast.error("Update failed", {
-          description: result.error.message || "Could not update manager status.",
-        });
+        toast.error("Update failed");
         return;
       }
 
@@ -130,9 +128,7 @@ export function ManagersView() {
         manager.active ? `${manager.name} deactivated` : `${manager.name} activated`,
       );
     } catch {
-      toast.error("Update failed", {
-        description: "Unable to reach the server. Please try again.",
-      });
+      toast.error("Update failed");
     } finally {
       setBusyId(null);
     }
@@ -147,20 +143,14 @@ export function ManagersView() {
       });
 
       if (roleError) {
-        toast.error("Role update failed", {
-          description: roleError.message || "Could not update manager role.",
-        });
+        toast.error("Role update failed");
         return;
       }
 
       setManagers((current) => current.filter((item) => item.id !== manager.id));
-      toast.success("Role updated", {
-        description: `${manager.name} is now ${titleCase(nextRole)}.`,
-      });
+      toast.success("Role updated");
     } catch {
-      toast.error("Role update failed", {
-        description: "Unable to reach the server. Please try again.",
-      });
+      toast.error("Role update failed");
     } finally {
       setBusyId(null);
     }

@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { ImagePlus, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { SafeImage } from "@/components/shared/safe-image";
 import { Button } from "@/components/ui/button";
 

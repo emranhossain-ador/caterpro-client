@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Lock, TriangleAlert, CircleCheckBig } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { ConfirmDialog, EmptyState, StatusBadge } from "@/components/shared/common";
 import { SafeImage } from "@/components/shared/safe-image";
 import { Button } from "@/components/ui/button";

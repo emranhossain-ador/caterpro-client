@@ -4,7 +4,7 @@ import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Check, Copy, KeyRound, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { z } from "zod";
 import { Field } from "@/components/shared/common";
 import { Button } from "@/components/ui/button";
@@ -88,7 +88,7 @@ export function AddManagerForm({ onSuccess, onCancel }: AddManagerFormProps) {
         } else {
           setFormError(message);
         }
-        toast.error("Failed to add manager", { description: message });
+        toast.error("Failed to add manager");
         return;
       }
 
@@ -105,17 +105,14 @@ export function AddManagerForm({ onSuccess, onCancel }: AddManagerFormProps) {
           createdAt: new Date().toISOString(),
         });
 
-      toast.success("Catering manager added!", {
-        description: `${created.email} can sign in with default password ${DEFAULT_MANAGER_PASSWORD}.`,
-        duration: 6000,
-      });
+      toast.success("Catering manager added!", { autoClose: 6000 });
 
       reset();
       onSuccess(created);
     } catch {
       const message = "Unable to reach the authentication server. Please try again.";
       setFormError(message);
-      toast.error("Failed to add manager", { description: message });
+      toast.error("Failed to add manager");
     }
   });
 

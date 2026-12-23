@@ -5,7 +5,7 @@ import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Loader2, UserRound } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { z } from "zod";
 import { AvatarUpload, uploadAvatarToImgBB } from "@/components/forms/avatar-upload";
 import { Field } from "@/components/shared/common";
@@ -58,7 +58,7 @@ export function AccountProfileForm({ user, title = "Personal information" }: { u
         } catch (error) {
           const message = error instanceof Error ? error.message : "Could not upload profile photo.";
           setFormError(message);
-          toast.error("Photo upload failed", { description: message });
+          toast.error("Photo upload failed");
           return;
         } finally {
           setUploadingAvatar(false);
@@ -74,18 +74,18 @@ export function AccountProfileForm({ user, title = "Personal information" }: { u
       if (error) {
         const message = error.message || "Could not update your profile.";
         setFormError(message);
-        toast.error("Profile update failed", { description: message });
+        toast.error("Profile update failed");
         return;
       }
 
       setCurrentAvatar(image ?? "");
       setAvatarFile(null);
-      toast.success("Profile updated", { description: "Your account information has been saved." });
+      toast.success("Profile updated");
       router.refresh();
     } catch {
       const message = "Unable to reach the authentication server. Please try again.";
       setFormError(message);
-      toast.error("Profile update failed", { description: message });
+      toast.error("Profile update failed");
     }
   });
 

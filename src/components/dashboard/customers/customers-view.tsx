@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { PageHeader, Pagination, SearchInput } from "@/components/shared/common";
 import { Button } from "@/components/ui/button";
 import { Card, Skeleton } from "@/components/ui/card";
@@ -105,9 +105,7 @@ export function CustomersView() {
           });
 
       if (result.error) {
-        toast.error("Status update failed", {
-          description: result.error.message || "Could not update customer status.",
-        });
+        toast.error("Status update failed");
         return;
       }
 
@@ -122,9 +120,7 @@ export function CustomersView() {
           : `${customer.name} activated`,
       );
     } catch {
-      toast.error("Status update failed", {
-        description: "Unable to reach the server. Please try again.",
-      });
+      toast.error("Status update failed");
     } finally {
       setBusyId(null);
     }
@@ -139,21 +135,15 @@ export function CustomersView() {
       });
 
       if (roleError) {
-        toast.error("Role update failed", {
-          description: roleError.message || "Could not update customer role.",
-        });
+        toast.error("Role update failed");
         return;
       }
 
       // Remove from the customer list when promoted to manager or admin.
       setCustomers((prev) => prev.filter((item) => item.id !== customer.id));
-      toast.success("Role updated!", {
-        description: `${customer.name} is now ${titleCase(nextRole)}.`,
-      });
+      toast.success("Role updated!");
     } catch {
-      toast.error("Role update failed", {
-        description: "Unable to reach the server. Please try again.",
-      });
+      toast.error("Role update failed");
     } finally {
       setBusyId(null);
     }

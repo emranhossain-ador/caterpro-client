@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, Clock3, MapPin, RefreshCw, Users } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { EmptyState, PageHeader, Pagination, SearchInput, StatusBadge } from "@/components/shared/common";
 import { SafeImage } from "@/components/shared/safe-image";
 import { Button } from "@/components/ui/button";
@@ -78,13 +78,10 @@ export function ManagerBookingsView() {
     try {
       const updated = await updateBookingStatus(action.booking._id, action.status);
       setBookings((current) => current.map((booking) => booking._id === updated._id ? updated : booking));
-      toast.success(action.status === "REJECTED" ? "Booking request rejected" : action.status === "CONFIRMED" ? "Booking request accepted" : `Booking moved to ${titleCase(action.status.toLowerCase())}`,
-        { description: updated.bookingNumber });
+      toast.success(action.status === "REJECTED" ? "Booking request rejected" : action.status === "CONFIRMED" ? "Booking request accepted" : `Booking moved to ${titleCase(action.status.toLowerCase())}`);
       setAction(null);
     } catch (requestError) {
-      toast.error("Could not update booking", {
-        description: requestError instanceof ApiRequestError ? requestError.message : "Please try again.",
-      });
+      toast.error("Could not update booking");
     } finally {
       setBusyId(null);
     }

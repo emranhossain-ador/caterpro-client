@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, Flag, MapPin, RefreshCw, ShieldAlert, Users } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { EmptyState, PageHeader, Pagination, SearchInput, StatCard, StatusBadge } from "@/components/shared/common";
 import { SafeImage } from "@/components/shared/safe-image";
 import { Button } from "@/components/ui/button";
@@ -279,11 +279,9 @@ export function AdminBookingsView() {
       replaceBooking(updated);
       setIssueAction(null);
       setIssueNote("");
-      toast.success(issueAction.status === "RESOLVED" ? "Issue marked resolved" : "Issue dismissed", { description: updated.bookingNumber });
+      toast.success(issueAction.status === "RESOLVED" ? "Issue marked resolved" : "Issue dismissed");
     } catch (requestError) {
-      toast.error("Could not handle issue", {
-        description: requestError instanceof ApiRequestError ? requestError.message : "Please try again.",
-      });
+      toast.error("Could not handle issue");
     } finally {
       setBusyId(null);
     }
@@ -293,7 +291,7 @@ export function AdminBookingsView() {
     if (!fraudBooking) return;
     const flagging = !fraudBooking.isFlaggedFraudulent;
     if (flagging && !fraudReason.trim()) {
-      toast.error("Fraud reason is required", { description: "Add a reason before flagging this booking." });
+      toast.error("Fraud reason is required");
       return;
     }
     setBusyId(fraudBooking._id);
@@ -306,11 +304,9 @@ export function AdminBookingsView() {
       });
       replaceBooking(updated);
       setFraudBooking(null);
-      toast.success(flagging ? "Booking flagged for fraud review" : "Fraud flag removed", { description: updated.bookingNumber });
+      toast.success(flagging ? "Booking flagged for fraud review" : "Fraud flag removed");
     } catch (requestError) {
-      toast.error("Could not update fraud review", {
-        description: requestError instanceof ApiRequestError ? requestError.message : "Please try again.",
-      });
+      toast.error("Could not update fraud review");
     } finally {
       setBusyId(null);
     }
