@@ -5,7 +5,7 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, Res
 import { Card, CardTitle } from "@/components/ui/card";
 
 export type Point = { label: string; value: number };
-const COLORS = ["#d5a85b", "#3a9a7a", "#5d8fc9", "#b8739a", "#145c45", "#c96a5d", "#8c958f"];
+const COLORS = ["#c99a45", "#b76887", "#6e75b8", "#c96a5d", "var(--primary)", "#8c6ba8", "#8c958f"];
 const axis = { stroke: "var(--muted-foreground)", fontSize: 12, tickLine: false, axisLine: false };
 const tip = { contentStyle: { background: "var(--card)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--foreground)" }, itemStyle: { color: "var(--foreground)" } };
 const compact = (n: number) => new Intl.NumberFormat("en", { notation: "compact" }).format(n);

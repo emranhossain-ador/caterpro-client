@@ -123,7 +123,7 @@ export function AvatarUpload({
           <span
             aria-hidden
             className={cn(
-              "absolute inset-0 grid place-items-center bg-[#101b18]/55 text-white opacity-0 transition-opacity group-hover:opacity-100",
+              "absolute inset-0 grid place-items-center bg-[#1b141d]/55 text-white opacity-0 transition-opacity group-hover:opacity-100",
               uploading && "opacity-100",
             )}
           >

@@ -15,7 +15,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className="grid min-h-dvh grid-cols-1 bg-cream lg:grid-cols-[1.05fr_1fr] dark:bg-background">
       {/* Desktop editorial showcase panel */}
-      <aside className="relative hidden overflow-hidden bg-[#101b18] lg:flex lg:flex-col lg:justify-between">
+      <aside className="relative hidden overflow-hidden bg-[#1b141d] lg:flex lg:flex-col lg:justify-between">
         <SafeImage
           src={IMG.weddingTable}
           alt="Elegantly set catering reception table"
@@ -25,11 +25,11 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         />
         <div
           aria-hidden
-          className="absolute inset-0 bg-linear-to-t from-[#0d1915] via-[#0d1915]/55 to-[#0d1915]/35"
+          className="absolute inset-0 bg-linear-to-t from-[#1b141d] via-[#1b141d]/55 to-[#1b141d]/35"
         />
         <div
           aria-hidden
-          className="absolute top-12 right-12 size-40 rounded-full border border-[#d5a85b]/30"
+          className="absolute top-12 right-12 size-40 rounded-full border border-[#c99a45]/30"
         />
 
         <div className="relative z-10 flex items-center justify-between p-10">
@@ -40,7 +40,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </div>
 
         <div className="relative z-10 max-w-xl p-10 pb-12 text-white">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#d5a85b]">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#c99a45]">
             Curated Events &amp; Hospitality
           </p>
           <h2 className="heading text-4xl leading-[1.12] text-white xl:text-[2.75rem]">
@@ -54,7 +54,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <ul className="mt-8 grid gap-3 border-t border-white/15 pt-6">
             {HIGHLIGHTS.map(({ icon: Icon, title, text }) => (
               <li key={title} className="flex items-start gap-3">
-                <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full border border-[#d5a85b]/40 bg-[#d5a85b]/15 text-[#d5a85b]">
+                <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full border border-[#c99a45]/40 bg-[#c99a45]/15 text-[#c99a45]">
                   <Icon className="size-4" />
                 </span>
                 <div>
@@ -95,9 +95,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           {/* Compact mobile banner */}
           <div className="relative mb-5 h-28 w-full max-w-lg overflow-hidden rounded-2xl lg:hidden">
             <SafeImage src={IMG.banquet} alt="Catered banquet table" sizes="100vw" />
-            <div className="absolute inset-0 bg-linear-to-r from-[#0d1915]/85 via-[#0d1915]/50 to-transparent" />
+            <div className="absolute inset-0 bg-linear-to-r from-[#1b141d]/85 via-[#1b141d]/50 to-transparent" />
             <div className="absolute inset-0 flex flex-col justify-center p-5 text-white">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#d5a85b]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#c99a45]">
                 CaterPro Events
               </p>
               <p className="heading mt-0.5 max-w-xs text-lg leading-snug">

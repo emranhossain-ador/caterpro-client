@@ -12,7 +12,7 @@ export function SafeImage({ src, alt, className, sizes = "(max-width: 768px) 100
   const [failed, setFailed] = useState<string | null>(null);
   if (!src || failed === src)
     return (
-      <span role="img" aria-label={alt} className={cn("absolute inset-0 grid place-items-center bg-linear-to-br from-[#145c45] to-[#101b18] text-[#d5a85b]", className)}>
+      <span role="img" aria-label={alt} className={cn("absolute inset-0 grid place-items-center bg-linear-to-br from-primary to-background text-[#c99a45]", className)}>
         <UtensilsCrossed className="size-1/4 max-h-10 max-w-10" />
       </span>
     );

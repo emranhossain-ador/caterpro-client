@@ -70,7 +70,7 @@ export function DashboardShell({ role, children }: { role: Role; children: React
         const href = base + sub;
         const link = (
           <Link key={sub} href={href} prefetch={false} aria-current={isActive(sub) ? "page" : undefined}
-            className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors", isActive(sub) ? "bg-[#145c45] font-medium text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+            className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors", isActive(sub) ? "bg-primary font-medium text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
             <Icon className="size-4.5" />{label}
           </Link>
         );
@@ -81,7 +81,7 @@ export function DashboardShell({ role, children }: { role: Role; children: React
   const crumbs = path.split("/").filter(Boolean).slice(1);
 
   return (
-    <div className="min-h-dvh bg-cream lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
+    <div className="min-h-dvh bg-background lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto border-r bg-card p-4 lg:flex">
         <Logo />
         {nav(false)}

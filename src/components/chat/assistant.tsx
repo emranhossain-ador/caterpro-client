@@ -101,8 +101,8 @@ export function Assistant() {
             exit={{ opacity: 0, y: 20, scale: 0.96 }}
             className="fixed right-3 bottom-22 z-40 flex h-[min(36rem,calc(100dvh-7rem))] w-[calc(100vw-1.5rem)] max-w-sm flex-col overflow-hidden rounded-2xl border bg-card shadow-2xl sm:right-6"
           >
-            <header className="flex items-center gap-2 bg-[#145c45] px-4 py-3 text-white">
-              <Sparkles className="size-4 text-[#d5a85b]" />
+            <header className="flex items-center gap-2 bg-primary px-4 py-3 text-white">
+              <Sparkles className="size-4 text-[#c99a45]" />
               <h2 className="flex-1 text-sm font-semibold">CaterPro Assistant</h2>
               <Button variant="ghost" size="icon" aria-label="Clear chat" className="hover:bg-white/15" onClick={reset}><Trash2 /></Button>
               <Button variant="ghost" size="icon" aria-label="Minimize chat" className="hover:bg-white/15" onClick={() => setOpen(false)}><Minus /></Button>

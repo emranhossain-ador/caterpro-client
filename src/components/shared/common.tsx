@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
-import { ChefHat, ChevronLeft, ChevronRight, Moon, Search, Sun } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { ChevronLeft, ChevronRight, Moon, Search, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogClose, DialogContent, DialogTrigger } from "@/components/ui/dialog";
@@ -15,7 +17,9 @@ import { SafeImage } from "./safe-image";
 export function Logo({ className }: { className?: string }) {
   return (
     <Link href="/" className={cn("flex items-center gap-2 font-serif text-xl font-semibold", className)}>
-      <span className="grid size-9 place-items-center rounded-xl bg-[#145c45] text-[#d5a85b]"><ChefHat className="size-5" /></span>
+      <span className="relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-xl">
+        <Image src="/assets/image/caterpro-mark.svg" alt="" width={36} height={36} priority />
+      </span>
       CaterPro
     </Link>
   );
@@ -27,25 +31,43 @@ export function ThemeToggle() {
   useEffect(() => setMounted(true), []);
   const dark = mounted && resolvedTheme === "dark";
   return (
-    <Button variant="ghost" size="icon" aria-label={dark ? "Switch to light theme" : "Switch to dark theme"} onClick={() => setTheme(dark ? "light" : "dark")}>
-      {dark ? <Sun /> : <Moon />}
+    <Button
+      variant="outline"
+      size="icon"
+      aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
+      title={dark ? "Switch to light theme" : "Switch to dark theme"}
+      onClick={() => setTheme(dark ? "light" : "dark")}
+      className="size-10 rounded-full border-primary/20 bg-card text-primary shadow-sm transition-all duration-300 hover:scale-105 hover:border-primary/45 hover:bg-primary/10 hover:shadow-md active:scale-95"
+    >
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={dark ? "sun" : "moon"}
+          initial={{ opacity: 0, scale: 0.45, rotate: -70 }}
+          animate={{ opacity: 1, scale: 1, rotate: 0 }}
+          exit={{ opacity: 0, scale: 0.45, rotate: 70 }}
+          transition={{ duration: 0.22, ease: "easeOut" }}
+          className="grid place-items-center"
+        >
+          {dark ? <Sun className="size-4.5" /> : <Moon className="size-4.5" />}
+        </motion.span>
+      </AnimatePresence>
     </Button>
   );
 }
 
 export function Avatar({ name, src, className }: { name: string; src?: string; className?: string }) {
   return (
-    <span className={cn("relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-[#145c45] text-xs font-semibold text-white", className)}>
+    <span className={cn("relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-primary text-xs font-semibold text-white", className)}>
       {src ? <SafeImage src={src} alt={name} sizes="80px" /> : name.split(" ").map((p) => p[0]).slice(0, 2).join("")}
     </span>
   );
 }
 
 const TONES: Record<string, string> = {
-  gold: "bg-gold text-white",
-  green: "bg-primary text-white",
-  red: "bg-red-500 text-white",
-  gray: "bg-gray-500 text-white",
+  gold: "border border-gold/30 bg-gold/15 text-gold-ink",
+  green: "border border-primary/20 bg-primary/10 text-primary",
+  red: "border border-danger/20 bg-danger/10 text-danger",
+  gray: "border border-border bg-muted text-muted-foreground",
 };
 const TONE_FOR: Record<string, string> = {
   pending: "gold", preparation: "gold", in_progress: "gold", unpaid: "gray", cancelled: "gray", refunded: "gray",

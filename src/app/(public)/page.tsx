@@ -224,13 +224,13 @@ export default async function HomePage() {
         )}
       </section>
 
-      <section className="mt-24 bg-[#101b18] py-20 text-[#eef2ef]">
+      <section className="mt-24 bg-[#1b141d] py-20 text-[#eef2ef]">
         <div className="container-page">
-          <Reveal><p className="mb-2 text-sm font-semibold text-[#d5a85b]">Four simple steps</p><h2 className="heading mb-12 text-3xl sm:text-4xl">How CaterPro works</h2></Reveal>
+          <Reveal><p className="mb-2 text-sm font-semibold text-[#c99a45]">Four simple steps</p><h2 className="heading mb-12 text-3xl sm:text-4xl">How CaterPro works</h2></Reveal>
           <ol className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map(([Icon, title, text], i) => (
               <li key={title}><Reveal delay={i * 0.12}>
-                <div className="flex items-center gap-4"><span className="grid size-14 place-items-center rounded-full border border-[#d5a85b]/60 text-[#d5a85b]"><Icon className="size-6" /></span><span className="heading text-3xl text-white/25">{i + 1}</span></div>
+                <div className="flex items-center gap-4"><span className="grid size-14 place-items-center rounded-full border border-[#c99a45]/60 text-[#c99a45]"><Icon className="size-6" /></span><span className="heading text-3xl text-white/25">{i + 1}</span></div>
                 <h3 className="mt-5 font-semibold">{title}</h3><p className="mt-1.5 text-sm text-white/65">{text}</p>
               </Reveal></li>
             ))}
@@ -283,7 +283,7 @@ export default async function HomePage() {
       </section>
 
       <section className="container-page pt-24">
-        <Reveal className="grid grid-cols-1 overflow-hidden rounded-3xl bg-[#145c45] text-white md:grid-cols-2">
+        <Reveal className="grid grid-cols-1 overflow-hidden rounded-3xl bg-primary text-white md:grid-cols-2">
           <div className="p-8 sm:p-12">
             <h2 className="heading text-3xl sm:text-4xl">Grow your catering business with CaterPro</h2>
             <p className="mt-4 text-white/80">Publish packages, receive booking requests and track events and revenue from one dashboard.</p>
