@@ -6,9 +6,39 @@ import { Avatar } from "@/components/shared/common";
 import { Reveal } from "@/components/shared/motion";
 import { SafeImage } from "@/components/shared/safe-image";
 import { Button } from "@/components/ui/button";
-import { CATEGORIES } from "@/data/mock-categories";
-import { GALLERY, TESTIMONIALS } from "@/data/mock-content";
 import { IMG } from "@/lib/images";
+import { getCategories, getPublicCateringPackages, type Category } from "@/lib/api";
+import { GALLERY, TESTIMONIALS } from "@/data/mock-content";
+
+const loadPopularCategories = async () => {
+  try {
+    const categories = (await getCategories()).filter((category) => category.isActive !== false);
+    const withCounts = await Promise.all(categories.map(async (category) => {
+      try {
+        const packages = await getPublicCateringPackages({ categoryId: category._id, pageSize: 1 });
+        return { ...category, packageCount: packages.total };
+      } catch {
+        return { ...category, packageCount: 0 };
+      }
+    }));
+    return withCounts
+      .filter((category) => category.packageCount > 0)
+      .sort((a, b) => b.packageCount - a.packageCount || a.name.localeCompare(b.name))
+      .slice(0, 6);
+  } catch {
+    return [] as (Category & { packageCount: number })[];
+  }
+};
+
+const categoryFallbackImage = (category: Category) => {
+  const key = `${category.slug} ${category.name}`.toLowerCase();
+  if (key.includes("wedding")) return IMG.wedding;
+  if (key.includes("corporate") || key.includes("conference")) return IMG.conference;
+  if (key.includes("birthday") || key.includes("cake")) return IMG.birthday;
+  if (key.includes("outdoor")) return IMG.outdoor;
+  if (key.includes("family")) return IMG.family;
+  return IMG.banquet;
+};
 
 const STEPS = [
   [Search, "Explore Packages", "Compare menus, minimum guests and price per person."],
@@ -33,7 +63,8 @@ function Heading({ eyebrow, title, action }: { eyebrow: string; title: string; a
   );
 }
 
-export default function HomePage() {
+export default async function HomePage() {
+  const popularCategories = await loadPopularCategories();
   return (
     <>
       <section className="bg-cream">
@@ -76,18 +107,41 @@ export default function HomePage() {
       </section>
 
       <section className="container-page pt-24">
-        <Heading eyebrow="For every occasion" title="Popular catering categories" />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
-          {CATEGORIES.map((c, i) => (
-            <Reveal key={c.id} delay={i * 0.07} className={i < 2 ? "lg:col-span-3" : "lg:col-span-2"}>
-              <Link href={`/packages?category=${c.id}`} className="group relative block h-64 overflow-hidden rounded-2xl">
-                <SafeImage src={c.image} alt="" className="transition-transform duration-700 group-hover:scale-110" />
-                <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                <span className="absolute inset-x-0 bottom-0 p-5 text-white"><span className="heading block text-xl">{c.name}</span><span className="text-sm text-white/85">{c.description}</span></span>
-              </Link>
-            </Reveal>
-          ))}
-        </div>
+        <Heading
+          eyebrow="For every occasion"
+          title="Popular catering categories"
+          action={<Button asChild variant="outline"><Link href="/packages">Explore all packages <ArrowRight /></Link></Button>}
+        />
+        {!popularCategories.length ? (
+          <div className="rounded-2xl border border-dashed px-6 py-10 text-center">
+            <h3 className="font-semibold">Categories are being prepared</h3>
+            <p className="mt-1 text-sm text-muted-foreground">Published catering categories will appear here.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
+            {popularCategories.map((category, index) => {
+              const categoryImage = category.image?.trim() || categoryFallbackImage(category);
+              const columns = popularCategories.length <= 2
+                ? "lg:col-span-3"
+                : popularCategories.length === 3
+                  ? "lg:col-span-2"
+                  : index < 2 ? "lg:col-span-3" : "lg:col-span-2";
+              return (
+                <Reveal key={category._id} delay={index * 0.07} className={columns}>
+                  <Link href={`/packages?category=${encodeURIComponent(category.slug)}`} className="group relative block h-64 overflow-hidden rounded-2xl">
+                    <SafeImage src={categoryImage} alt="" className="transition-transform duration-700 group-hover:scale-110" />
+                    <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                    <span className="absolute inset-x-0 bottom-0 p-5 text-white">
+                      <span className="heading block text-xl">{category.name}</span>
+                      <span className="mt-1 block text-sm text-white/85">{category.description?.trim() || "Explore published menus for your next event."}</span>
+                      <span className="mt-2 inline-flex rounded-full bg-white/15 px-2.5 py-1 text-xs text-white">{category.packageCount} {category.packageCount === 1 ? "package" : "packages"}</span>
+                    </span>
+                  </Link>
+                </Reveal>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       <section className="mt-24 bg-[#101b18] py-20 text-[#eef2ef]">
