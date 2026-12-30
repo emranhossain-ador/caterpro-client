@@ -4,7 +4,7 @@
  * Demo state persisted to localStorage. Each action maps to one future API call,
  * so pages can keep their code when this is replaced by server data.
  */
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { BOOKINGS } from "@/data/mock-bookings";
 import { CATEGORIES } from "@/data/mock-categories";
 import { NOTIFICATIONS } from "@/data/mock-content";
@@ -164,10 +164,16 @@ function useStoreValue() {
   const savedPackagesUserId = user?.id;
   const savedPackagesUserRole = user?.role;
 
-  // API bearer tokens are session- and role-bound; discard them when identity changes.
+  // Do not invalidate the token during the initial null -> signed-in hydration.
+  // Invalidate only after a previously established identity changes or signs out.
+  const authIdentity = authUser ? `${authUser.id}:${authUser.role}` : null;
+  const previousAuthIdentity = useRef<string | null>(null);
   useEffect(() => {
-    clearApiToken();
-  }, [authUser?.id, authUser?.role]);
+    if (previousAuthIdentity.current !== null && previousAuthIdentity.current !== authIdentity) {
+      clearApiToken();
+    }
+    previousAuthIdentity.current = authIdentity;
+  }, [authIdentity]);
 
   useEffect(() => {
     if (!savedPackagesUserId || savedPackagesUserRole !== "customer" || !OBJECT_ID_PATTERN.test(savedPackagesUserId)) {
