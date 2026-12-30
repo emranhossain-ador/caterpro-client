@@ -2,26 +2,17 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
 import { auth } from "@/lib/auth";
+import { getAuthenticatedLanding, isRole } from "@/lib/auth-routes";
+import type { Role } from "@/types";
 
-type Role = "customer" | "manager" | "admin";
-
-const ROLE_HOME: Record<Role, string> = {
-  customer: "/dashboard/customer",
-  manager: "/dashboard/manager",
-  admin: "/dashboard/admin",
-};
-
-const DASHBOARD_GUARDS: { prefix: string; allowedRoles: Role[] }[] = [
-  { prefix: "/dashboard/admin", allowedRoles: ["admin"] },
-  { prefix: "/dashboard/manager", allowedRoles: ["manager"] },
-  { prefix: "/dashboard/customer", allowedRoles: ["customer"] },
+const DASHBOARD_GUARDS: { prefix: string; allowedRole: Role }[] = [
+  { prefix: "/dashboard/admin", allowedRole: "admin" },
+  { prefix: "/dashboard/manager", allowedRole: "manager" },
+  { prefix: "/dashboard/customer", allowedRole: "customer" },
 ];
 
 const AUTH_ROUTES = new Set(["/login", "/register"]);
-
-function isValidRole(value: unknown): value is Role {
-  return value === "customer" || value === "manager" || value === "admin";
-}
+const PRIVATE_CACHE_CONTROL = "private, no-store, max-age=0, must-revalidate";
 
 function matchesPrefix(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
@@ -31,25 +22,33 @@ function isBookingRoute(pathname: string): boolean {
   return /^\/packages\/[^/]+\/book\/?$/.test(pathname);
 }
 
+function noStore(response: NextResponse): NextResponse {
+  response.headers.set("Cache-Control", PRIVATE_CACHE_CONTROL);
+  return response;
+}
+
 function redirectToLogin(request: NextRequest): NextResponse {
   const loginUrl = new URL("/login", request.url);
   const nextPath = `${request.nextUrl.pathname}${request.nextUrl.search}`;
   loginUrl.searchParams.set("next", nextPath);
-  return NextResponse.redirect(loginUrl);
+  return noStore(NextResponse.redirect(loginUrl));
 }
 
 async function getVerifiedRole(request: NextRequest): Promise<Role | null> {
-  // Fast cookie pre-check avoids unnecessary DB lookups for guests.
+  // Avoid a database lookup for guests; the cookie is only a hint, never proof.
   if (!getSessionCookie(request)) return null;
 
   try {
+    // Bypass Better Auth's optional cookie cache so ban/role/session revocations
+    // are reflected immediately by route authorization.
     const session = await auth.api.getSession({
       headers: request.headers,
+      query: { disableCookieCache: true },
     });
     if (!session?.user) return null;
 
     const rawRole = (session.user as { role?: unknown }).role;
-    return isValidRole(rawRole) ? rawRole : null;
+    return isRole(rawRole) ? rawRole : null;
   } catch {
     return null;
   }
@@ -67,40 +66,38 @@ export async function proxy(request: NextRequest) {
 
   const role = await getVerifiedRole(request);
 
-  // Logged-in users visiting /login or /register go to their own dashboard.
+  // Logged-in users visiting /login or /register go to their own role home.
   if (isAuthPage) {
     if (role) {
-      return NextResponse.redirect(new URL(ROLE_HOME[role], request.url));
+      return noStore(NextResponse.redirect(new URL(getAuthenticatedLanding(role), request.url)));
     }
-    return NextResponse.next();
+    return noStore(NextResponse.next());
   }
 
-  // Protected routes require a valid Better Auth session.
-  if (!role) {
-    return redirectToLogin(request);
-  }
+  // Protected routes require an active, database-verified Better Auth session.
+  if (!role) return redirectToLogin(request);
 
-  // Exact /dashboard sends each role to its own dashboard home.
+  // Exact /dashboard sends each role to their own dashboard home.
   if (pathname === "/dashboard" || pathname === "/dashboard/") {
-    return NextResponse.redirect(new URL(ROLE_HOME[role], request.url));
+    return noStore(NextResponse.redirect(new URL(getAuthenticatedLanding(role), request.url)));
   }
 
-  // Enforce strict role-based access per dashboard area.
+  // Enforce strict role separation on every dashboard subtree.
   for (const guard of DASHBOARD_GUARDS) {
     if (matchesPrefix(pathname, guard.prefix)) {
-      if (!guard.allowedRoles.includes(role)) {
-        return NextResponse.redirect(new URL("/unauthorized", request.url));
+      if (guard.allowedRole !== role) {
+        return noStore(NextResponse.redirect(new URL("/unauthorized", request.url)));
       }
-      return NextResponse.next();
+      return noStore(NextResponse.next());
     }
   }
 
-  // Only customers can access package booking flow.
+  // Only customers can enter the package booking flow.
   if (isBooking && role !== "customer") {
-    return NextResponse.redirect(new URL("/unauthorized", request.url));
+    return noStore(NextResponse.redirect(new URL("/unauthorized", request.url)));
   }
 
-  return NextResponse.next();
+  return noStore(NextResponse.next());
 }
 
 export const config = {

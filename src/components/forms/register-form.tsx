@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { signUp } from "@/lib/auth-client";
 import { clearApiToken } from "@/lib/api/client";
-import { HOME_FOR } from "@/lib/constants";
+import { getAuthenticatedLanding } from "@/lib/auth-routes";
 import { GoogleButton, OrDivider, PasswordInput, fieldInvalid } from "./auth-field-helpers";
 import { AvatarUpload, uploadAvatarToImgBB } from "./avatar-upload";
 
@@ -126,7 +126,7 @@ export function RegisterForm() {
 
       toast.success("Account created successfully!", { autoClose: 5000 });
 
-      router.push(HOME_FOR.customer);
+      router.replace(getAuthenticatedLanding("customer"));
       router.refresh();
     } catch {
       const message = "Unable to complete registration. Please try again.";

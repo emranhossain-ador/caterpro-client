@@ -15,7 +15,6 @@ import { AddManagerDialog } from "./add-manager-dialog";
 import { ManagersStats } from "./managers-stats";
 import { ManagersTable } from "./managers-table";
 import {
-  DEFAULT_MANAGER_PASSWORD,
   MANAGER_ROLE,
   mapAuthUserToManager,
   type BetterAuthListedUser,
@@ -165,7 +164,7 @@ export function ManagersView() {
     <div className="space-y-5">
       <PageHeader
         title="Catering managers"
-        description={`Add and manage Better Auth manager accounts (default password: ${DEFAULT_MANAGER_PASSWORD}).`}
+        description="Add and manage Better Auth manager accounts. New managers receive a unique temporary password."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Button

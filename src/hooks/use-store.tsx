@@ -14,11 +14,11 @@ import { BUSINESSES, USERS } from "@/data/mock-users";
 import { signOut as authSignOut, useSession } from "@/lib/auth-client";
 import { createSavedPackage, deleteSavedPackageForUser, getSavedPackagesByUserId, type SavedPackageRecord } from "@/lib/api";
 import { clearApiToken } from "@/lib/api/client";
+import { isRole } from "@/lib/auth-routes";
 import { canCancel, canRespond, nextStatus } from "@/services/booking.service";
 import type { Booking, Business, CateringPackage, Category, Role, Transaction, User } from "@/types";
 
 const SEED = {
-  sessionId: null as string | null,
   users: USERS, businesses: BUSINESSES, categories: CATEGORIES, packages: PACKAGES,
   bookings: BOOKINGS, transactions: TRANSACTIONS, notifications: NOTIFICATIONS,
   wishlist: {} as Record<string, string[]>,
@@ -42,7 +42,11 @@ function useStoreValue() {
   useEffect(() => {
     try {
       const saved = localStorage.getItem(KEY);
-      if (saved) setState({ ...SEED, ...JSON.parse(saved) });
+      if (saved) {
+        const persisted = JSON.parse(saved) as Partial<State> & { sessionId?: unknown };
+        delete persisted.sessionId; // Discard legacy demo authentication state.
+        setState({ ...SEED, ...persisted });
+      }
     } catch { /* storage unavailable or corrupt: keep seed data */ }
     setStorageReady(true);
   }, []);
@@ -60,13 +64,14 @@ function useStoreValue() {
       patch((s) => ({ bookings: s.bookings.map((b) => (b.id === id ? fn(b) : b)) }));
 
     return {
-      signIn: (id: string) => patch(() => ({ sessionId: id })),
-      signOut: () => {
+      signOut: async () => {
         clearApiToken();
-        patch(() => ({ sessionId: null }));
-        void authSignOut().catch(() => { /* ignore if no active Better Auth session */ });
+        const { error } = await authSignOut();
+        if (error) throw new Error(error.message || "Could not end the current session.");
+        setSavedPackages([]);
+        setSavedPackagesLoading(false);
+        setSavedPackagesError("");
       },
-      register: (user: User) => patch((s) => ({ users: [...s.users, user], sessionId: user.id })),
       saveUser: (user: User) => patch((s) => ({ users: upsert(s.users, user, (u) => u.id) })),
       saveBusiness: (b: Business) => patch((s) => ({ businesses: upsert(s.businesses, b, (x) => x.managerId) })),
       createBooking: (b: Booking) => patch((s) => ({ bookings: [b, ...s.bookings] })),
@@ -133,11 +138,9 @@ function useStoreValue() {
   const authUser = useMemo<User | null>(() => {
     const u = session?.user;
     if (!u) return null;
-    const rawRole = (u as { role?: string }).role;
-    const role: Role =
-      rawRole === "admin" || rawRole === "manager" || rawRole === "customer"
-        ? rawRole
-        : "customer";
+    const rawRole = (u as { role?: unknown }).role;
+    if (!isRole(rawRole)) return null;
+    const role: Role = rawRole;
     const phoneNumber = (u as { phoneNumber?: string | null }).phoneNumber ?? undefined;
     const address = (u as { address?: string | null }).address ?? undefined;
     const joined = u.createdAt
@@ -156,10 +159,15 @@ function useStoreValue() {
     };
   }, [session]);
 
-  const demoUser = state.users.find((u) => u.id === state.sessionId && u.active) ?? null;
-  const user = authUser ?? demoUser;
+  // Demo fixture records are data only; identity and roles come exclusively from Better Auth.
+  const user = authUser;
   const savedPackagesUserId = user?.id;
   const savedPackagesUserRole = user?.role;
+
+  // API bearer tokens are session- and role-bound; discard them when identity changes.
+  useEffect(() => {
+    clearApiToken();
+  }, [authUser?.id, authUser?.role]);
 
   useEffect(() => {
     if (!savedPackagesUserId || savedPackagesUserRole !== "customer" || !OBJECT_ID_PATTERN.test(savedPackagesUserId)) {

@@ -13,10 +13,9 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/controls";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { signIn as authSignIn } from "@/lib/auth-client";
+import { signIn as authSignIn, signOut as authSignOut } from "@/lib/auth-client";
 import { clearApiToken } from "@/lib/api/client";
-import { HOME_FOR } from "@/lib/constants";
-import type { Role } from "@/types";
+import { getAuthenticatedLanding, isRole } from "@/lib/auth-routes";
 import { GoogleButton, OrDivider, PasswordInput, fieldInvalid } from "./auth-field-helpers";
 
 const REMEMBER_KEY = "caterpro-remember";
@@ -55,9 +54,6 @@ export function LoginForm({ next }: { next?: string }) {
     }
   }, [setValue]);
 
-  const safeNext = (role: Role) =>
-    next && next.startsWith("/") && !next.startsWith("//") ? next : HOME_FOR[role];
-
   const onSubmit = handleSubmit(async ({ email, password }) => {
     setError("");
 
@@ -81,15 +77,17 @@ export function LoginForm({ next }: { next?: string }) {
         /* ignore storage errors */
       }
 
-      const rawRole = (data?.user as { role?: string } | undefined)?.role;
-      const role: Role =
-        rawRole === "admin" || rawRole === "manager" || rawRole === "customer"
-          ? rawRole
-          : "customer";
+      const rawRole = (data?.user as { role?: unknown } | undefined)?.role;
+      if (!isRole(rawRole)) {
+        await authSignOut();
+        clearApiToken();
+        setError("This account has an unsupported role. Contact an administrator.");
+        return;
+      }
 
       toast.success("Welcome back!");
 
-      router.push(safeNext(role));
+      router.replace(getAuthenticatedLanding(rawRole, next));
       router.refresh();
     } catch {
       setError("Could not connect to the server. Please try again.");

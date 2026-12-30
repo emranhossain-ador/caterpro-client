@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { z } from "zod";
@@ -40,7 +40,7 @@ export function CategoryForm({ category, onSuccess, onCancel }: CategoryFormProp
     handleSubmit,
     setError,
     setValue,
-    watch,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<CategoryValues>({
     resolver: zodResolver(categorySchema),
@@ -51,7 +51,7 @@ export function CategoryForm({ category, onSuccess, onCancel }: CategoryFormProp
     },
   });
 
-  const image = watch("image");
+  const image = useWatch({ control, name: "image" }) ?? "";
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError("");

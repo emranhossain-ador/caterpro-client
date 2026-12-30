@@ -11,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
 import {
-  DEFAULT_MANAGER_PASSWORD,
   MANAGER_ROLE,
   mapAuthUserToManager,
   type BetterAuthListedUser,
@@ -30,14 +29,24 @@ const addManagerSchema = z.object({
 
 type AddManagerValues = z.infer<typeof addManagerSchema>;
 
+const PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+
+function createTemporaryPassword(): string {
+  const randomValues = crypto.getRandomValues(new Uint8Array(15));
+  return Array.from(randomValues, (value, index) =>
+    index === 0 ? String(value % 10) : PASSWORD_ALPHABET[value % PASSWORD_ALPHABET.length],
+  ).join("");
+}
+
 interface AddManagerFormProps {
   onSuccess: (manager: ManagerRecord) => void;
-  onCancel?: () => void;
+  onCancel: () => void;
 }
 
 export function AddManagerForm({ onSuccess, onCancel }: AddManagerFormProps) {
   const [formError, setFormError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [temporaryPassword, setTemporaryPassword] = useState<string | null>(null);
 
   const {
     register,
@@ -56,10 +65,11 @@ export function AddManagerForm({ onSuccess, onCancel }: AddManagerFormProps) {
   });
 
   async function copyPassword() {
+    if (!temporaryPassword) return;
     try {
-      await navigator.clipboard.writeText(DEFAULT_MANAGER_PASSWORD);
+      await navigator.clipboard.writeText(temporaryPassword);
       setCopied(true);
-      toast.success("Default password copied");
+      toast.success("Temporary password copied");
       setTimeout(() => setCopied(false), 2000);
     } catch {
       toast.error("Could not copy password");
@@ -70,10 +80,11 @@ export function AddManagerForm({ onSuccess, onCancel }: AddManagerFormProps) {
     setFormError("");
 
     try {
+      const password = createTemporaryPassword();
       const { data, error } = await authClient.admin.createUser({
         name: values.name,
         email: values.email,
-        password: DEFAULT_MANAGER_PASSWORD,
+        password,
         role: MANAGER_ROLE,
         data: {
           phoneNumber: values.phoneNumber,
@@ -92,27 +103,21 @@ export function AddManagerForm({ onSuccess, onCancel }: AddManagerFormProps) {
         return;
       }
 
-      const created = data?.user
-        ? mapAuthUserToManager(data.user as BetterAuthListedUser)
-        : mapAuthUserToManager({
-          id: crypto.randomUUID(),
-          name: values.name,
-          email: values.email,
-          role: MANAGER_ROLE,
-          phoneNumber: values.phoneNumber,
-          address: values.address || "Dhaka",
-          banned: false,
-          createdAt: new Date().toISOString(),
-        });
+      if (!data?.user) {
+        throw new Error("The authentication server did not return the created manager account.");
+      }
+      const created = mapAuthUserToManager(data.user as BetterAuthListedUser);
 
+      setTemporaryPassword(password);
       toast.success("Catering manager added!", { autoClose: 6000 });
-
       reset();
       onSuccess(created);
-    } catch {
-      const message = "Unable to reach the authentication server. Please try again.";
+    } catch (error) {
+      const message = error instanceof Error
+        ? error.message
+        : "Unable to reach the authentication server. Please try again.";
       setFormError(message);
-      toast.error("Failed to add manager");
+      toast.error(message);
     }
   });
 
@@ -121,6 +126,30 @@ export function AddManagerForm({ onSuccess, onCancel }: AddManagerFormProps) {
     "aria-invalid": !!err,
     "aria-describedby": err ? `${id}-error` : undefined,
   });
+
+  if (temporaryPassword) {
+    return (
+      <div role="status" className="space-y-4">
+        <p className="text-sm font-medium">Manager account created successfully.</p>
+        <div className="space-y-2 rounded-xl border bg-cream/80 p-3.5 text-sm dark:bg-muted/50">
+          <p className="text-xs text-muted-foreground">One-time temporary password</p>
+          <div className="flex items-center justify-between gap-3">
+            <code className="break-all font-mono font-semibold">{temporaryPassword}</code>
+            <Button type="button" variant="outline" size="sm" onClick={() => void copyPassword()}>
+              {copied ? <Check className="text-primary" /> : <Copy />}
+              {copied ? "Copied" : "Copy"}
+            </Button>
+          </div>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Share this password with the manager securely. It will not be shown again.
+        </p>
+        <div className="flex justify-end">
+          <Button type="button" onClick={onCancel}>Done</Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <form noValidate onSubmit={onSubmit} className="space-y-4">
@@ -133,23 +162,10 @@ export function AddManagerForm({ onSuccess, onCancel }: AddManagerFormProps) {
         </p>
       )}
 
-      <div className="flex items-center justify-between gap-3 rounded-xl border bg-cream/80 px-3.5 py-2.5 text-sm dark:bg-muted/50">
-        <div className="flex items-center gap-2.5">
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-            <KeyRound className="size-4" />
-          </span>
-          <div>
-            <p className="text-xs text-muted-foreground">Role: Manager · Default password</p>
-            <p className="font-mono text-sm font-semibold tracking-wider">
-              {DEFAULT_MANAGER_PASSWORD}
-            </p>
-          </div>
-        </div>
-        <Button type="button" variant="outline" size="sm" onClick={copyPassword}>
-          {copied ? <Check className="text-primary" /> : <Copy />}
-          {copied ? "Copied" : "Copy"}
-        </Button>
-      </div>
+      <p className="flex items-center gap-2 rounded-xl border bg-cream/80 px-3.5 py-2.5 text-xs text-muted-foreground dark:bg-muted/50">
+        <KeyRound className="size-4 shrink-0 text-primary" />
+        A unique temporary password will be generated after the account is created.
+      </p>
 
       <div className="grid grid-cols-1 gap-3.5">
         <Field
@@ -205,11 +221,9 @@ export function AddManagerForm({ onSuccess, onCancel }: AddManagerFormProps) {
       </div>
 
       <div className="flex flex-wrap justify-end gap-2 pt-2">
-        {onCancel && (
-          <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
-            Cancel
-          </Button>
-        )}
+        <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
+          Cancel
+        </Button>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? (
             <>

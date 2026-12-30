@@ -14,31 +14,25 @@ import { Input, Textarea } from "@/components/ui/input";
 import {
   ApiRequestError,
   createManagerProfile,
-  getManagerProfileById,
+  getManagerProfileByUserId,
+  type ManagerProfile,
   updateManagerProfile,
 } from "@/lib/api";
 import type { User } from "@/types";
 
-const PROFILE_ID_STORAGE_PREFIX = "caterpro-manager-profile-";
-
-function isUnsplashUrl(value: string): boolean {
+function isHttpsUrl(value: string): boolean {
   if (!value) return true;
   try {
-    const parsed = new URL(value);
-    return (
-      parsed.protocol === "https:" &&
-      (parsed.hostname === "images.unsplash.com" ||
-        parsed.hostname === "plus.unsplash.com")
-    );
+    return new URL(value).protocol === "https:";
   } catch {
     return false;
   }
 }
 
-const unsplashUrlSchema = z
+const httpsUrlSchema = z
   .string()
   .trim()
-  .refine(isUnsplashUrl, "Enter a valid Unsplash image URL (https://images.unsplash.com/...)");
+  .refine(isHttpsUrl, "Enter a valid HTTPS image URL");
 
 const businessSchema = z.object({
   businessName: z.string().trim().min(2, "Enter the business name"),
@@ -53,12 +47,12 @@ const businessSchema = z.object({
     .string()
     .trim()
     .refine(
-      (v) => v === "" || /^(\+?88)?01\d{3}-?\d{6}$/.test(v),
-      "Enter a valid Bangladeshi mobile number",
+      (v) => v === "" || /^\+?[\d\s().-]{7,20}$/.test(v),
+      "Enter a valid phone number",
     ),
-  businessAddress: z.string().trim().min(5, "Enter the business address"),
-  businessDescription: z.string().trim().min(10, "Write at least 10 characters"),
-  businessLogo: unsplashUrlSchema,
+  businessAddress: z.string().trim(),
+  businessDescription: z.string().trim(),
+  businessLogo: httpsUrlSchema,
 });
 
 type BusinessFormValues = z.infer<typeof businessSchema>;
@@ -96,20 +90,8 @@ export function BusinessInfoForm({ user }: BusinessInfoFormProps) {
     let active = true;
 
     async function loadExistingProfile() {
-      let cachedId: string | null = null;
       try {
-        cachedId = localStorage.getItem(`${PROFILE_ID_STORAGE_PREFIX}${user.id}`);
-      } catch {
-        cachedId = null;
-      }
-
-      if (!cachedId) {
-        if (active) setLoading(false);
-        return;
-      }
-
-      try {
-        const profile = await getManagerProfileById(cachedId);
+        const profile = await getManagerProfileByUserId(user.id);
         if (!active) return;
 
         setProfileId(profile._id);
@@ -123,12 +105,12 @@ export function BusinessInfoForm({ user }: BusinessInfoFormProps) {
         });
       } catch (err) {
         if (!active) return;
-        if (err instanceof ApiRequestError && err.status === 404) {
-          try {
-            localStorage.removeItem(`${PROFILE_ID_STORAGE_PREFIX}${user.id}`);
-          } catch {
-            /* ignore storage errors */
-          }
+        if (!(err instanceof ApiRequestError && err.status === 404)) {
+          setFormError(
+            err instanceof ApiRequestError
+              ? err.message
+              : "Could not load your business profile. Please try again.",
+          );
         }
       } finally {
         if (active) setLoading(false);
@@ -145,26 +127,29 @@ export function BusinessInfoForm({ user }: BusinessInfoFormProps) {
     setFormError("");
 
     const payload = {
-      businessName: values.businessName,
-      businessDescription: values.businessDescription,
-      businessEmail: values.businessEmail || undefined,
-      businessPhone: values.businessPhone || undefined,
-      businessAddress: values.businessAddress,
-      businessLogo: values.businessLogo.trim(),
+      businessName: values.businessName.trim(),
+      businessDescription: values.businessDescription.trim() || undefined,
+      businessEmail: values.businessEmail.trim() || undefined,
+      businessPhone: values.businessPhone.trim() || undefined,
+      businessAddress: values.businessAddress.trim() || undefined,
+      businessLogo: values.businessLogo.trim() || undefined,
     };
 
     try {
-      const saved = profileId
-        ? await updateManagerProfile(profileId, payload)
-        : await createManagerProfile({ userId: user.id, ...payload });
-
-      setProfileId(saved._id);
-      try {
-        localStorage.setItem(`${PROFILE_ID_STORAGE_PREFIX}${user.id}`, saved._id);
-      } catch {
-        /* ignore storage errors */
+      let saved: ManagerProfile;
+      if (profileId) {
+        saved = await updateManagerProfile(profileId, payload);
+      } else {
+        try {
+          saved = await createManagerProfile(payload);
+        } catch (err) {
+          if (!(err instanceof ApiRequestError && err.status === 409)) throw err;
+          const existing = await getManagerProfileByUserId(user.id);
+          saved = await updateManagerProfile(existing._id, payload);
+        }
       }
 
+      setProfileId(saved._id);
       toast.success(profileId ? "Business profile updated!" : "Business profile created!");
     } catch (err) {
       const message =
@@ -172,7 +157,7 @@ export function BusinessInfoForm({ user }: BusinessInfoFormProps) {
           ? err.message
           : "Unable to reach the server. Please try again.";
       setFormError(message);
-      toast.error("Could not save business profile");
+      toast.error(message);
     }
   });
 
@@ -227,7 +212,7 @@ export function BusinessInfoForm({ user }: BusinessInfoFormProps) {
           </Field>
 
           <Field
-            label="Business email"
+            label="Business email (optional)"
             htmlFor="business-email"
             error={errors.businessEmail?.message}
           >
@@ -241,7 +226,7 @@ export function BusinessInfoForm({ user }: BusinessInfoFormProps) {
           </Field>
 
           <Field
-            label="Contact number"
+            label="Contact number (optional)"
             htmlFor="business-phone"
             error={errors.businessPhone?.message}
           >
@@ -255,7 +240,7 @@ export function BusinessInfoForm({ user }: BusinessInfoFormProps) {
           </Field>
 
           <Field
-            label="Business address"
+            label="Business address (optional)"
             htmlFor="business-address"
             error={errors.businessAddress?.message}
             className="sm:col-span-2"
@@ -269,7 +254,7 @@ export function BusinessInfoForm({ user }: BusinessInfoFormProps) {
           </Field>
 
           <Field
-            label="Description"
+            label="Description (optional)"
             htmlFor="business-description"
             error={errors.businessDescription?.message}
             className="sm:col-span-2"
@@ -283,7 +268,7 @@ export function BusinessInfoForm({ user }: BusinessInfoFormProps) {
           </Field>
 
           <Field
-            label="Business logo URL"
+            label="Business logo URL (optional)"
             htmlFor="business-image"
             error={errors.businessLogo?.message}
             className="sm:col-span-2"
@@ -299,7 +284,7 @@ export function BusinessInfoForm({ user }: BusinessInfoFormProps) {
         </div>
 
 
-        {coverPreview && isUnsplashUrl(coverPreview) && (
+        {coverPreview && isHttpsUrl(coverPreview) && (
           <div className="space-y-1.5">
             <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <ImageIcon className="size-3.5" />

@@ -39,7 +39,7 @@ export function fieldInvalid(id: string, error?: { message?: string }) {
 const handleGoogleSignin = async () => {
   await signIn.social({
     provider: "google",
-    callbackURL: "/",
+    callbackURL: "/dashboard",
   });
 };
 

@@ -43,11 +43,13 @@ Set these in local `web/.env` and in Vercel Project Settings → Environment Var
 
 | Variable | Purpose |
 | --- | --- |
-| `NEXT_PUBLIC_BASE_URL` | Better Auth client base URL; use the web deployment origin. |
+| `NEXT_PUBLIC_BASE_URL` | Better Auth base URL; use the web deployment origin. |
 | `NEXT_PUBLIC_API_URL` | Express API origin only, e.g. `https://api.example.com` (no `/api/v1` suffix). |
+| `BETTER_AUTH_URL` | Optional server-side Better Auth base URL; defaults to `NEXT_PUBLIC_BASE_URL`. |
+| `BETTER_AUTH_TRUSTED_ORIGINS` | Optional comma-separated browser origins; defaults to the configured Better Auth base URL. |
 | `MONGO_DB_URL` | MongoDB connection string for Better Auth. Server-only. |
 | `BETTER_AUTH_SECRET` | Better Auth signing/encryption secret. Server-only. |
-| `JWT_SECRET` | Signs short-lived API tokens; must exactly match `api/JWT_SECRET`. Server-only. |
+| `JWT_SECRET` | Signs short-lived API tokens; must exactly match `api/JWT_SECRET` and be at least 32 bytes. Server-only. |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional Google sign-in credentials. Server-only. |
 | `IMAGE_BB_URL` | Optional image-upload integration endpoint. |
 

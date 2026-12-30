@@ -24,15 +24,12 @@ export function AddManagerDialog({ onCreated }: AddManagerDialogProps) {
       </DialogTrigger>
       <DialogContent
         title="Add catering manager"
-        description="Creates a verified Better Auth account with the Manager role and default password."
+        description="Creates a verified Better Auth account with the Manager role and a unique temporary password."
         className="max-w-lg"
       >
         <AddManagerForm
           onCancel={() => setOpen(false)}
-          onSuccess={(manager) => {
-            onCreated(manager);
-            setOpen(false);
-          }}
+          onSuccess={onCreated}
         />
       </DialogContent>
     </Dialog>

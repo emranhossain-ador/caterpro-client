@@ -18,6 +18,23 @@ const LINKS = [["/", "Home"], ["/packages", "Catering Services"], ["/about", "Ab
 export function ProfileMenu() {
   const { user, signOut } = useStore();
   const router = useRouter();
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function handleSignOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await signOut();
+      toast.success("Signed out");
+      router.replace("/");
+      router.refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not sign out. Please try again.");
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
   if (!user) return null;
   return (
     <DropdownMenu>
@@ -25,7 +42,9 @@ export function ProfileMenu() {
       <DropdownMenuContent>
         <DropdownMenuLabel><span className="block text-sm font-semibold text-foreground">{user.name}</span>{user.email}</DropdownMenuLabel>
         <DropdownMenuItem asChild><Link href={HOME_FOR[user.role]}><LayoutDashboard /> Dashboard</Link></DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => { router.push("/"); signOut(); toast.success("Signed out"); }}><LogOut /> Log out</DropdownMenuItem>
+        <DropdownMenuItem disabled={signingOut} onSelect={() => void handleSignOut()}>
+          <LogOut /> {signingOut ? "Signing out…" : "Log out"}
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

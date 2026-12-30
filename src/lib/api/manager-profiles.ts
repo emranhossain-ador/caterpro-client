@@ -14,7 +14,6 @@ export type ManagerProfile = {
 };
 
 export type CreateManagerProfileInput = {
-  userId: string;
   businessName: string;
   businessDescription?: string;
   businessEmail?: string;
@@ -23,9 +22,7 @@ export type CreateManagerProfileInput = {
   businessLogo?: string;
 };
 
-export type UpdateManagerProfileInput = Partial<
-  Omit<CreateManagerProfileInput, "userId">
->;
+export type UpdateManagerProfileInput = Partial<CreateManagerProfileInput>;
 
 export function createManagerProfile(input: CreateManagerProfileInput) {
   return apiRequest<ManagerProfile>("/manager-profiles", {

@@ -1,4 +1,3 @@
-export const DEFAULT_MANAGER_PASSWORD = "123456";
 export const MANAGER_ROLE = "manager" as const;
 
 export interface ManagerRecord {
