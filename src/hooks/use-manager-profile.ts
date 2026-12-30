@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { ApiRequestError, getManagerProfileByUserId, type ManagerProfile } from "@/lib/api";
 import { useStore } from "./use-store";
 
@@ -17,6 +18,7 @@ export type ManagerProfileState =
 export function useManagerProfile(): ManagerProfileState {
   const { user } = useStore();
   const userId = user?.id;
+  const pathname = usePathname();
   const [state, setState] = useState<ManagerProfileState>({ status: "loading" });
 
   useEffect(() => {
@@ -47,7 +49,7 @@ export function useManagerProfile(): ManagerProfileState {
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [pathname, userId]);
 
   return state;
 }

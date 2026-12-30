@@ -8,6 +8,7 @@ import { StatusChart, TrendChart } from "@/components/charts/charts";
 import { EmptyState, PageHeader, StatCard, StatusBadge } from "@/components/shared/common";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle, Skeleton, Table } from "@/components/ui/card";
+import { useManagerProfile } from "@/hooks/use-manager-profile";
 import { ApiRequestError, getBookingsForCurrentUser, getCateringPackages, getPaymentsForCurrentUser, type BookingRecord, type CateringPackage, type PaymentHistoryRecord } from "@/lib/api";
 import { day, taka, timeRange } from "@/lib/formatters";
 import { BookingSchedule } from "./booking-schedule";
@@ -40,6 +41,8 @@ const monthlyPaidRevenue = (payments: PaymentHistoryRecord[]) => {
 };
 
 export function ManagerOverview() {
+  const profileState = useManagerProfile();
+  const hasBusinessProfile = profileState.status === "ready";
   const [packages, setPackages] = useState<CateringPackage[]>([]);
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [payments, setPayments] = useState<PaymentHistoryRecord[]>([]);
@@ -48,6 +51,7 @@ export function ManagerOverview() {
   const [error, setError] = useState("");
 
   const loadOverview = useCallback(async (silent = false) => {
+    if (!hasBusinessProfile) return;
     if (silent) setRefreshing(true);
     else setLoading(true);
     setError("");
@@ -66,11 +70,20 @@ export function ManagerOverview() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [hasBusinessProfile]);
 
   useEffect(() => {
-    void loadOverview();
-  }, [loadOverview]);
+    if (profileState.status === "ready") {
+      void loadOverview();
+      return;
+    }
+
+    setPackages([]);
+    setBookings([]);
+    setPayments([]);
+    setError(profileState.status === "error" ? profileState.message : "");
+    setLoading(profileState.status === "loading");
+  }, [profileState, loadOverview]);
 
   const count = (status: BookingRecord["bookingStatus"]) => bookings.filter((booking) => booking.bookingStatus === status).length;
   const paidPayments = useMemo(() => payments.filter((payment) => payment.status === "PAID"), [payments]);
@@ -90,7 +103,41 @@ export function ManagerOverview() {
     .slice(0, 5);
   const recentPayments = paidPayments.slice(0, 5);
 
-  if (loading) {
+  if (profileState.status === "error") {
+    return (
+      <div className="space-y-5">
+        <PageHeader title="Business overview" />
+        <p role="alert" className="rounded-xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-sm text-danger">
+          {profileState.message}
+        </p>
+        <Button type="button" variant="outline" onClick={() => window.location.reload()}>
+          Retry
+        </Button>
+      </div>
+    );
+  }
+
+  if (profileState.status === "missing") {
+    return (
+      <div className="space-y-5">
+        <PageHeader
+          title="Welcome to Your Business Dashboard!"
+          description="Your dashboard is ready when you are."
+        />
+        <EmptyState
+          title="Your business profile hasn't been created yet"
+          text="Set up your business profile to start managing your catering services."
+          action={
+            <Button asChild>
+              <Link href="/dashboard/manager/profile">Create Business Profile</Link>
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
+
+  if (profileState.status === "loading" || loading) {
     return (
       <div className="space-y-5" aria-busy="true">
         <Skeleton className="h-12 w-64" />
@@ -104,10 +151,12 @@ export function ManagerOverview() {
     <div className="space-y-5">
       <PageHeader
         title="Business overview"
-        description="Live booking requests, upcoming events, package listings, and verified Stripe payments."
+        description={`${profileState.profile.businessName} · Live bookings, upcoming events, packages, and verified payments.`}
         action={<Button type="button" variant="outline" onClick={() => void loadOverview(true)} disabled={refreshing}><RefreshCw className={refreshing ? "animate-spin" : ""} /> Refresh</Button>}
       />
       {error && <p role="alert" className="rounded-xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-sm text-danger">{error}</p>}
+
+
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard label="Total Packages" value={packages.length} icon={Package} />

@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { signUp } from "@/lib/auth-client";
 import { clearApiToken } from "@/lib/api/client";
 import { getAuthenticatedLanding } from "@/lib/auth-routes";
+import { isValidPassword, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, PASSWORD_POLICY_MESSAGE } from "@/lib/password-policy";
 import { GoogleButton, OrDivider, PasswordInput, fieldInvalid } from "./auth-field-helpers";
 import { AvatarUpload, uploadAvatarToImgBB } from "./avatar-upload";
 
@@ -31,11 +32,7 @@ const registerSchema = z
         "Enter a valid phone number (e.g. 01712-345678)",
       ),
     address: z.string().trim().max(200, "Keep address under 200 characters"),
-    password: z
-      .string()
-      .min(6, "At least 6 characters")
-      .max(15, "At most 15 characters")
-      .regex(/\d/, "Include at least one number"),
+    password: z.string().refine(isValidPassword, PASSWORD_POLICY_MESSAGE),
     confirm: z.string().min(1, "Confirm your password"),
   })
   .refine((v) => v.password === v.confirm, {
@@ -73,8 +70,10 @@ export function RegisterForm() {
 
   const passwordValue = useWatch({ control, name: "password" }) ?? "";
   const checks = [
-    { label: "6–15 chars", ok: passwordValue.length >= 6 && passwordValue.length <= 15 },
-    { label: "Contains a number", ok: /\d/.test(passwordValue) },
+    {
+      label: `${PASSWORD_MIN_LENGTH}–${PASSWORD_MAX_LENGTH} characters + a number`,
+      ok: isValidPassword(passwordValue),
+    },
   ];
 
   const onSubmit = handleSubmit(async (values) => {

@@ -53,7 +53,7 @@ export function PackageEditor({ packageId, mode = "manager" }: { packageId?: str
       setInitial(pkg);
       setMenuItems(items);
     } catch (err) {
-      if (err instanceof ApiRequestError && (err.status === 404 || err.status === 400)) {
+      if (packageId && err instanceof ApiRequestError && (err.status === 404 || err.status === 400)) {
         setNotFound(true);
       } else {
         setError(
@@ -184,7 +184,7 @@ export function PackageEditor({ packageId, mode = "manager" }: { packageId?: str
           menuItems={menuItems}
           managerId={managerId}
           initial={initial ?? undefined}
-          onSuccess={() => router.push(BACK)}
+          onSuccess={() => router.replace(BACK)}
           onCancel={() => router.push(BACK)}
         />
       </Card>

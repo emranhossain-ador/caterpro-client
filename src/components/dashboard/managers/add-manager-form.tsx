@@ -3,19 +3,15 @@
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Check, Copy, KeyRound, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { z } from "zod";
 import { Field } from "@/components/shared/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { authClient } from "@/lib/auth-client";
-import {
-  MANAGER_ROLE,
-  mapAuthUserToManager,
-  type BetterAuthListedUser,
-  type ManagerRecord,
-} from "./types";
+import { PasswordInput, fieldInvalid } from "@/components/forms/auth-field-helpers";
+import { isValidPassword, PASSWORD_POLICY_MESSAGE } from "@/lib/password-policy";
+import { mapAuthUserToManager, type BetterAuthListedUser, type ManagerRecord } from "./types";
 
 const addManagerSchema = z.object({
   name: z.string().trim().min(2, "Enter the manager's full name"),
@@ -25,18 +21,14 @@ const addManagerSchema = z.object({
     .trim()
     .regex(/^(\+?88)?01\d{3}-?\d{6}$/, "Enter a valid Bangladeshi mobile number"),
   address: z.string().trim().max(200, "Keep address under 200 characters"),
+  password: z.string().refine(isValidPassword, PASSWORD_POLICY_MESSAGE),
+  confirmPassword: z.string().min(1, "Confirm the password"),
+}).refine((values) => values.password === values.confirmPassword, {
+  path: ["confirmPassword"],
+  message: "Passwords do not match",
 });
 
 type AddManagerValues = z.infer<typeof addManagerSchema>;
-
-const PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
-
-function createTemporaryPassword(): string {
-  const randomValues = crypto.getRandomValues(new Uint8Array(15));
-  return Array.from(randomValues, (value, index) =>
-    index === 0 ? String(value % 10) : PASSWORD_ALPHABET[value % PASSWORD_ALPHABET.length],
-  ).join("");
-}
 
 interface AddManagerFormProps {
   onSuccess: (manager: ManagerRecord) => void;
@@ -45,13 +37,10 @@ interface AddManagerFormProps {
 
 export function AddManagerForm({ onSuccess, onCancel }: AddManagerFormProps) {
   const [formError, setFormError] = useState("");
-  const [copied, setCopied] = useState(false);
-  const [temporaryPassword, setTemporaryPassword] = useState<string | null>(null);
 
   const {
     register,
     handleSubmit,
-    setError,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<AddManagerValues>({
@@ -61,55 +50,33 @@ export function AddManagerForm({ onSuccess, onCancel }: AddManagerFormProps) {
       email: "",
       phoneNumber: "",
       address: "",
+      password: "",
+      confirmPassword: "",
     },
   });
-
-  async function copyPassword() {
-    if (!temporaryPassword) return;
-    try {
-      await navigator.clipboard.writeText(temporaryPassword);
-      setCopied(true);
-      toast.success("Temporary password copied");
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast.error("Could not copy password");
-    }
-  }
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError("");
 
     try {
-      const password = createTemporaryPassword();
-      const { data, error } = await authClient.admin.createUser({
-        name: values.name,
-        email: values.email,
-        password,
-        role: MANAGER_ROLE,
-        data: {
-          phoneNumber: values.phoneNumber,
-          address: values.address || "Dhaka",
-        },
+      const response = await fetch("/api/admin/managers", {
+        method: "POST",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values),
       });
+      const result = await response.json().catch(() => null) as {
+        success?: boolean;
+        message?: string;
+        data?: { user?: BetterAuthListedUser };
+      } | null;
 
-      if (error) {
-        const message = error.message || "Could not create catering manager.";
-        if (/exist|duplicate|already/i.test(message)) {
-          setError("email", { message: "This email is already registered." });
-        } else {
-          setFormError(message);
-        }
-        toast.error("Failed to add manager");
-        return;
+      if (!response.ok || !result?.success || !result.data?.user) {
+        throw new Error(result?.message ?? "Could not create the Manager account. Please try again.");
       }
 
-      if (!data?.user) {
-        throw new Error("The authentication server did not return the created manager account.");
-      }
-      const created = mapAuthUserToManager(data.user as BetterAuthListedUser);
-
-      setTemporaryPassword(password);
-      toast.success("Catering manager added!", { autoClose: 6000 });
+      const created = mapAuthUserToManager(result.data.user);
+      toast.success("Catering manager added!");
       reset();
       onSuccess(created);
     } catch (error) {
@@ -120,36 +87,6 @@ export function AddManagerForm({ onSuccess, onCancel }: AddManagerFormProps) {
       toast.error(message);
     }
   });
-
-  const invalid = (id: string, err?: { message?: string }) => ({
-    id,
-    "aria-invalid": !!err,
-    "aria-describedby": err ? `${id}-error` : undefined,
-  });
-
-  if (temporaryPassword) {
-    return (
-      <div role="status" className="space-y-4">
-        <p className="text-sm font-medium">Manager account created successfully.</p>
-        <div className="space-y-2 rounded-xl border bg-cream/80 p-3.5 text-sm dark:bg-muted/50">
-          <p className="text-xs text-muted-foreground">One-time temporary password</p>
-          <div className="flex items-center justify-between gap-3">
-            <code className="break-all font-mono font-semibold">{temporaryPassword}</code>
-            <Button type="button" variant="outline" size="sm" onClick={() => void copyPassword()}>
-              {copied ? <Check className="text-primary" /> : <Copy />}
-              {copied ? "Copied" : "Copy"}
-            </Button>
-          </div>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Share this password with the manager securely. It will not be shown again.
-        </p>
-        <div className="flex justify-end">
-          <Button type="button" onClick={onCancel}>Done</Button>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <form noValidate onSubmit={onSubmit} className="space-y-4">
@@ -162,9 +99,8 @@ export function AddManagerForm({ onSuccess, onCancel }: AddManagerFormProps) {
         </p>
       )}
 
-      <p className="flex items-center gap-2 rounded-xl border bg-cream/80 px-3.5 py-2.5 text-xs text-muted-foreground dark:bg-muted/50">
-        <KeyRound className="size-4 shrink-0 text-primary" />
-        A unique temporary password will be generated after the account is created.
+      <p className="rounded-xl border bg-cream/80 px-3.5 py-2.5 text-xs text-muted-foreground dark:bg-muted/50">
+        Set a 6–15 character password containing at least one number.
       </p>
 
       <div className="grid grid-cols-1 gap-3.5">
@@ -175,7 +111,7 @@ export function AddManagerForm({ onSuccess, onCancel }: AddManagerFormProps) {
         >
           <Input
             placeholder="Tariq Hasan"
-            {...invalid("mgr-name", errors.name)}
+            {...fieldInvalid("mgr-name", errors.name)}
             {...register("name")}
           />
         </Field>
@@ -187,9 +123,28 @@ export function AddManagerForm({ onSuccess, onCancel }: AddManagerFormProps) {
         >
           <Input
             type="email"
+            autoComplete="email"
             placeholder="manager@example.com"
-            {...invalid("mgr-email", errors.email)}
+            {...fieldInvalid("mgr-email", errors.email)}
             {...register("email")}
+          />
+        </Field>
+
+        <Field label="Initial password" htmlFor="mgr-password" error={errors.password?.message}>
+          <PasswordInput
+            autoComplete="new-password"
+            placeholder="Choose a password"
+            {...fieldInvalid("mgr-password", errors.password)}
+            {...register("password")}
+          />
+        </Field>
+
+        <Field label="Confirm password" htmlFor="mgr-confirm-password" error={errors.confirmPassword?.message}>
+          <PasswordInput
+            autoComplete="new-password"
+            placeholder="Repeat the password"
+            {...fieldInvalid("mgr-confirm-password", errors.confirmPassword)}
+            {...register("confirmPassword")}
           />
         </Field>
 
@@ -202,7 +157,7 @@ export function AddManagerForm({ onSuccess, onCancel }: AddManagerFormProps) {
             type="tel"
             placeholder="01712-345678"
             minLength={10}
-            {...invalid("mgr-phone", errors.phoneNumber)}
+            {...fieldInvalid("mgr-phone", errors.phoneNumber)}
             {...register("phoneNumber")}
           />
         </Field>
@@ -214,7 +169,7 @@ export function AddManagerForm({ onSuccess, onCancel }: AddManagerFormProps) {
         >
           <Input
             placeholder="Banani, Dhaka"
-            {...invalid("mgr-address", errors.address)}
+            {...fieldInvalid("mgr-address", errors.address)}
             {...register("address")}
           />
         </Field>

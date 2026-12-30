@@ -12,10 +12,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/controls";
 import { authClient } from "@/lib/auth-client";
+import { isValidPassword, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, PASSWORD_POLICY_MESSAGE } from "@/lib/password-policy";
 
 const passwordSchema = z.object({
   currentPassword: z.string().min(1, "Enter your current password"),
-  newPassword: z.string().min(6, "At least 6 characters").max(15, "At most 15 characters").regex(/\d/, "Include at least one number"),
+  newPassword: z.string().refine(isValidPassword, PASSWORD_POLICY_MESSAGE),
   confirmPassword: z.string().min(1, "Confirm your new password"),
 }).refine((values) => values.newPassword === values.confirmPassword, {
   path: ["confirmPassword"],
@@ -36,8 +37,10 @@ export function ChangePasswordForm() {
   });
   const newPassword = useWatch({ control, name: "newPassword" }) ?? "";
   const requirements = [
-    { label: "6–15 characters", passed: newPassword.length >= 6 && newPassword.length <= 15 },
-    { label: "Contains a number", passed: /\d/.test(newPassword) },
+    {
+      label: `${PASSWORD_MIN_LENGTH}–${PASSWORD_MAX_LENGTH} characters + a number`,
+      passed: isValidPassword(newPassword),
+    },
   ];
 
   const onSubmit = handleSubmit(async (values) => {

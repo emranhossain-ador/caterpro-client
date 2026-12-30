@@ -36,6 +36,8 @@ type PackagesViewMode = "manager" | "admin";
 export function PackagesView({ mode = "manager" }: { mode?: PackagesViewMode }) {
   const isAdmin = mode === "admin";
   const profileState = useManagerProfile();
+  const managerProfileReady = profileState.status === "ready";
+  const canLoadPackages = isAdmin || managerProfileReady;
   const [packages, setPackages] = useState<CateringPackage[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);

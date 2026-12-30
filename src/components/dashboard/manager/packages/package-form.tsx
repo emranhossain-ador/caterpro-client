@@ -165,7 +165,7 @@ export function PackageForm({ categories, menuItems, managerId, initial, onSucce
         setFormError(message);
       }
 
-      toast.error(isEdit ? "Could not update package" : "Could not create package");
+      toast.error(message);
     }
   });
 

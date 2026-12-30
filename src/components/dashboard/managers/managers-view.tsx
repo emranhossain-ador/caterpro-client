@@ -164,7 +164,7 @@ export function ManagersView() {
     <div className="space-y-5">
       <PageHeader
         title="Catering managers"
-        description="Add and manage Better Auth manager accounts. New managers receive a unique temporary password."
+        description="Add and manage Better Auth manager accounts with admin-set initial passwords."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Button
